@@ -4,49 +4,54 @@
 // pour mesurer chaque commande sans qu'un ennemi ne la perturbe.
 // Lancer : npm run commandes   (SITE_DIR=dist pour tester la version construite)
 import { chromium, devices } from 'playwright';
+import type { Browser, BrowserContextOptions, Page } from 'playwright';
 import { mkdirSync } from 'node:fs';
-import { startServer } from './serveur.mjs';
+import { startServer } from './serveur.ts';
+import type { FakePad } from './globals.d.ts';
 
 const OUT = process.env.SMOKE_SHOTS || 'test-results';
 mkdirSync(OUT, { recursive: true });
 const server = await startServer();
 const URL = `${server.base}index.html?graine=5`;
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-const fails = [];
+const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
+const fails: string[] = [];
 let passed = 0;
-const check = (ok, msg) => { console.log(`${ok ? 'OK   ' : 'ÉCHEC'} ${msg}`); if (ok) passed++; else fails.push(msg); };
+const check = (ok: boolean, msg: string) => { console.log(`${ok ? 'OK   ' : 'ÉCHEC'} ${msg}`); if (ok) passed++; else fails.push(msg); };
 
 /** Ouvre le jeu ; renvoie la page et la liste des erreurs console. */
-async function open(browser, ctxOpts = {}, init) {
+async function open(browser: Browser, ctxOpts: BrowserContextOptions = {}, init?: () => void) {
   const ctx = await browser.newContext(ctxOpts);
   if (init) await ctx.addInitScript(init);
   const page = await ctx.newPage();
-  const errors = [];
+  const errors: string[] = [];
   page.on('pageerror', e => errors.push(String(e)));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   await page.goto(URL);
   await page.waitForFunction(() => window.__kev && window.__kev.game.state === 'title');
   return { ctx, page, errors };
 }
-/** Bac à sable : plus de vagues, héros invulnérable et immobile au bas de l'arène. */
-const sandbox = page => page.evaluate(() => {
+/** Bac à sable : plus de vagues ni d'ennemis (une vague déjà apparue bousculait le héros sur machine lente),
+ * héros invulnérable et immobile au bas de l'arène. */
+const sandbox = (page: Page) => page.evaluate(() => {
   const k = window.__kev; k.room.waveT = 1e9;
+  k.enemies.length = 0; k.spawners.length = 0; k.bullets.length = 0;
   clearInterval(window.__guard);
   window.__guard = setInterval(() => { k.P.hp = k.S.maxHp; k.P.inv = 5; }, 20);
 });
-const P = page => page.evaluate(() => ({ x: window.__kev.P.x, y: window.__kev.P.y, aim: window.__kev.P.aim, dashCh: window.__kev.P.dashCh, dashT: window.__kev.P.dashT, nova: window.__kev.P.nova }));
-const state = page => page.evaluate(() => window.__kev.game.state);
-const home = page => page.evaluate(() => { const p = window.__kev.P; p.x = 480; p.y = 470; p.vx = p.vy = 0; p.atkCd = p.shotCd = 0; });
-const waitState = (page, s) => page.waitForFunction(st => window.__kev.game.state === st, s, { timeout: 5000 }).then(() => true, () => false);
+const P = (page: Page) => page.evaluate(() => ({ x: window.__kev.P.x, y: window.__kev.P.y, aim: window.__kev.P.aim, dashCh: window.__kev.P.dashCh, dashT: window.__kev.P.dashT, nova: window.__kev.P.nova }));
+const home = (page: Page) => page.evaluate(() => { const p = window.__kev.P; p.x = 480; p.y = 470; p.vx = p.vy = 0; p.atkCd = p.shotCd = 0; });
+const waitState = (page: Page, s: string) => page.waitForFunction(st => window.__kev.game.state === st, s, { timeout: 5000 }).then(() => true, () => false);
 /** Attend qu'une condition devienne vraie dans la page (machine chargée : pas de délai fixe). */
-const until = (page, fn, arg, ms = 2000) => page.waitForFunction(fn, arg, { timeout: ms, polling: 20 }).then(() => true, () => false);
+function until(page: Page, fn: () => unknown): Promise<boolean>;
+function until<A>(page: Page, fn: (arg: A) => unknown, arg: A, ms?: number): Promise<boolean>;
+function until<A>(page: Page, fn: (arg: A) => unknown, arg?: A, ms = 2000) { return page.waitForFunction(fn as (arg: unknown) => unknown, arg as unknown, { timeout: ms, polling: 20 }).then(() => true, () => false); }
 /** Attend que le héros se soit éloigné d'au moins d px de (x, y). */
-const movedFrom = (page, a, d = 25) => until(page, ([x, y, d]) => Math.hypot(window.__kev.P.x - x, window.__kev.P.y - y) > d, [a.x, a.y, d]);
+const movedFrom = (page: Page, a: { x: number; y: number }, d = 25) => until(page, ([x, y, d]: number[]) => Math.hypot(window.__kev.P.x - x, window.__kev.P.y - y) > d, [a.x, a.y, d]);
 /** Attend que la visée du héros soit à moins de tol radians de l'angle a. */
-const aimNear = (page, a, tol = .15) => until(page, ([a, tol]) => Math.abs(Math.atan2(Math.sin(window.__kev.P.aim - a), Math.cos(window.__kev.P.aim - a))) < tol, [a, tol]);
+const aimNear = (page: Page, a: number, tol = .15) => until(page, ([a, tol]: number[]) => Math.abs(Math.atan2(Math.sin(window.__kev.P.aim - a), Math.cos(window.__kev.P.aim - a))) < tol, [a, tol]);
 /** Attend que la visée pointe vers le point (x, y) de l'arène. */
-const aimAt = (page, x, y) => until(page, ([x, y]) => { const P = window.__kev.P, a = Math.atan2(y - P.y, x - P.x); return Math.abs(Math.atan2(Math.sin(P.aim - a), Math.cos(P.aim - a))) < .1; }, [x, y]);
-const angClose = (a, b, tol = .15) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) < tol;
+const aimAt = (page: Page, x: number, y: number) => until(page, ([x, y]: number[]) => { const P = window.__kev.P, a = Math.atan2(y - P.y, x - P.x); return Math.abs(Math.atan2(Math.sin(P.aim - a), Math.cos(P.aim - a))) < .1; }, [x, y]);
+const angClose = (a: number, b: number, tol = .15) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) < tol;
 
 const browser = await chromium.launch();
 try {
@@ -56,13 +61,13 @@ try {
     const { ctx, page, errors } = await open(browser, { viewport: { width: 1280, height: 720 } });
     // menus au clavier : Tab jusqu'à JOUER puis Entrée
     let focused = '';
-    for (let i = 0; i < 8 && focused !== 'bPlay'; i++) { await page.keyboard.press('Tab'); focused = await page.evaluate(() => document.activeElement && document.activeElement.id); }
+    for (let i = 0; i < 8 && focused !== 'bPlay'; i++) { await page.keyboard.press('Tab'); focused = await page.evaluate(() => document.activeElement ? document.activeElement.id : ''); }
     check(focused === 'bPlay', 'menu titre : JOUER se rejoint au clavier (Tab)');
     await page.keyboard.press('Enter');
     check(await waitState(page, 'play'), 'Entrée sur JOUER lance la plongée');
     await sandbox(page);
     // déplacements : WASD (= ZQSD sur clavier français, mêmes touches physiques) et flèches
-    const moves = [['KeyW', 0, -1], ['KeyS', 0, 1], ['KeyA', -1, 0], ['KeyD', 1, 0], ['ArrowUp', 0, -1], ['ArrowDown', 0, 1], ['ArrowLeft', -1, 0], ['ArrowRight', 1, 0]];
+    const moves: [string, number, number][] = [['KeyW', 0, -1], ['KeyS', 0, 1], ['KeyA', -1, 0], ['KeyD', 1, 0], ['ArrowUp', 0, -1], ['ArrowDown', 0, 1], ['ArrowLeft', -1, 0], ['ArrowRight', 1, 0]];
     for (const [key, sx, sy] of moves) {
       await home(page); await page.evaluate(() => { const p = window.__kev.P; p.y = 420; });
       const a = await P(page);
@@ -80,7 +85,7 @@ try {
     await home(page);
     const sl0 = await page.evaluate(() => window.__kev.slashes.length);
     await page.keyboard.down('KeyJ');
-    const okJ = await until(page, n => window.__kev.slashes.length > n || window.__kev.P.atkCd > 0, sl0);
+    const okJ = await until(page, (n: number) => window.__kev.slashes.length > n || window.__kev.P.atkCd > 0, sl0);
     await page.keyboard.up('KeyJ');
     check(okJ, 'J : coup de lame');
     await home(page);
@@ -93,7 +98,7 @@ try {
       await home(page); await sleep(1000); // recharge de l'esquive
       a = await P(page);
       await page.keyboard.press(key);
-      await until(page, n => window.__kev.P.dashCh < n || window.__kev.P.dashT > 0, a.dashCh);
+      await until(page, (n: number) => window.__kev.P.dashCh < n || window.__kev.P.dashT > 0, a.dashCh);
       b = await P(page);
       check(b.dashCh < a.dashCh || b.dashT > 0, `${key} : esquive (charges ${a.dashCh} -> ${b.dashCh})`);
     }
@@ -105,8 +110,8 @@ try {
     check((await P(page)).nova < 100, 'E à jauge vide : rien ne se passe (pas d\'erreur)');
     // souris : la visée suit le pointeur, clic gauche = lame, clic droit = rune
     await home(page);
-    const box = await page.locator('#cv').boundingBox();
-    const toScreen = (x, y) => [box.x + x / 960 * box.width, box.y + y / 540 * box.height];
+    const box = (await page.locator('#cv').boundingBox())!;
+    const toScreen = (x: number, y: number): [number, number] => [box.x + x / 960 * box.width, box.y + y / 540 * box.height];
     await page.mouse.move(...toScreen(480, 200));
     const okUp = await aimAt(page, 480, 200), up = await P(page);
     check(okUp && up.aim < -1.2 && up.aim > -1.95, `souris au-dessus du héros : visée vers le haut (${up.aim.toFixed(2)} rad)`);
@@ -135,7 +140,7 @@ try {
     check(await waitState(page, 'pause'), 'P : pause');
     // dans la pause, les boutons se parcourent au clavier
     await until(page, () => document.activeElement && document.activeElement.id === 'bResume');
-    const f0 = await page.evaluate(() => document.activeElement.id);
+    const f0 = await page.evaluate(() => document.activeElement?.id);
     check(f0 === 'bResume', `pause : REPRENDRE a le focus (${f0})`);
     await page.keyboard.press('Enter');
     check(await waitState(page, 'play'), 'Entrée sur REPRENDRE : la plongée reprend');
@@ -155,27 +160,27 @@ try {
   {
     // une manette standard pilotée par le test : window.__pad.axes / window.__pad.btn(i, appuyé)
     const init = () => {
-      const pad = { id: 'Manette de test (STANDARD GAMEPAD)', index: 0, connected: true, mapping: 'standard', timestamp: 0,
-        axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })) };
+      const pad: FakePad = { id: 'Manette de test (STANDARD GAMEPAD)', index: 0, connected: true, mapping: 'standard', timestamp: 0,
+        axes: [0, 0, 0, 0], buttons: Array.from({ length: 17 }, () => ({ pressed: false, touched: false, value: 0 })),
+        btn: (i, on) => { pad.buttons[i] = { pressed: on, touched: on, value: on ? 1 : 0 }; } };
       window.__pad = pad;
-      pad.btn = (i, on) => { pad.buttons[i] = { pressed: on, touched: on, value: on ? 1 : 0 }; };
-      navigator.getGamepads = () => [pad.connected ? pad : null, null, null, null];
+      navigator.getGamepads = () => [pad.connected ? pad as unknown as Gamepad : null, null, null, null];
     };
     const { ctx, page, errors } = await open(browser, { viewport: { width: 1280, height: 720 } }, init);
     // appui : bouton tenu jusqu'à ce que la condition soit vraie (ou au moins ms), puis relâché
-    const btn = async (i, ms = 80, cond, arg) => { await page.evaluate(i => window.__pad.btn(i, true), i); const ok = cond ? await until(page, cond, arg) : (await sleep(ms), true); await page.evaluate(i => window.__pad.btn(i, false), i); await sleep(80); return ok; };
-    const axes = (a) => page.evaluate(a => { window.__pad.axes = a; }, a);
+    const btn = async <A,>(i: number, ms = 80, cond?: (arg: A) => unknown, arg?: A) => { await page.evaluate(i => window.__pad.btn(i, true), i); const ok = cond ? await until(page, cond, arg as A) : (await sleep(ms), true); await page.evaluate(i => window.__pad.btn(i, false), i); await sleep(80); return ok; };
+    const axes = (a: number[]) => page.evaluate(a => { window.__pad.axes = a; }, a);
     // menus : la croix déplace le focus, A valide
     const focusIs = () => page.evaluate(() => document.activeElement ? document.activeElement.id : '');
     await btn(13, 0, () => document.activeElement && document.activeElement !== document.body);
     const f1 = await focusIs();
     check(['bPlay', 'bHelp', 'bSetT'].includes(f1), `manette : la croix déplace le focus dans le menu (${f1})`);
-    await btn(13, 0, f => document.activeElement.id !== f, f1);
+    await btn(13, 0, (f: string) => document.activeElement?.id !== f, f1);
     const f2 = await focusIs();
     check(f2 !== f1, `croix bas : élément suivant (${f1} -> ${f2})`);
-    await btn(12, 0, f => document.activeElement.id === f, f1);
+    await btn(12, 0, (f: string) => document.activeElement?.id === f, f1);
     check(await focusIs() === f1, 'croix haut : retour à l\'élément précédent');
-    await page.evaluate(() => document.getElementById('bPlay').focus());
+    await page.evaluate(() => document.getElementById('bPlay')!.focus());
     await btn(0);
     check(await waitState(page, 'play'), 'A sur JOUER : la plongée commence');
     await sandbox(page);
@@ -200,19 +205,19 @@ try {
     check(await aimNear(page, Math.PI), 'stick droit à gauche : visée à gauche');
     await axes([0, 0, 0, 0]);
     // boutons d'action (disposition standard) : X / RT lame, Y / LT rune, A / RB esquive, B / LB Nova
-    for (const [i, name] of [[2, 'X'], [7, 'RT']]) {
+    for (const [i, name] of [[2, 'X'], [7, 'RT']] as const) {
       await home(page); await page.evaluate(() => { window.__kev.slashes.length = 0; });
       check(await btn(i, 0, () => window.__kev.slashes.length > 0 || window.__kev.P.atkCd > 0), `${name} : coup de lame`);
     }
-    for (const [i, name] of [[3, 'Y'], [6, 'LT']]) {
+    for (const [i, name] of [[3, 'Y'], [6, 'LT']] as const) {
       await home(page); await page.evaluate(() => { window.__kev.projs.length = 0; });
       check(await btn(i, 0, () => window.__kev.projs.length > 0 || window.__kev.P.shotCd > 0), `${name} : tir de rune`);
     }
-    for (const [i, name] of [[0, 'A'], [5, 'RB']]) {
+    for (const [i, name] of [[0, 'A'], [5, 'RB']] as const) {
       await home(page); await sleep(1000);
       a = await P(page);
       await page.evaluate(i => window.__pad.btn(i, true), i);
-      await until(page, n => window.__kev.P.dashCh < n || window.__kev.P.dashT > 0, a.dashCh);
+      await until(page, (n: number) => window.__kev.P.dashCh < n || window.__kev.P.dashT > 0, a.dashCh);
       b = await P(page);
       await page.evaluate(i => window.__pad.btn(i, false), i); await sleep(60);
       check(b.dashCh < a.dashCh || b.dashT > 0, `${name} : esquive`);
@@ -224,7 +229,7 @@ try {
     b = await P(page);
     await page.evaluate(() => window.__pad.btn(0, false)); await sleep(60);
     check(a.dashCh - b.dashCh <= 1, 'A tenu : une seule esquive, pas une rafale');
-    for (const [i, name] of [[1, 'B'], [4, 'LB']]) {
+    for (const [i, name] of [[1, 'B'], [4, 'LB']] as const) {
       await page.evaluate(() => { window.__kev.P.nova = 100; });
       check(await btn(i, 0, () => window.__kev.P.nova < 100), `${name} : Nova`);
     }
@@ -252,20 +257,20 @@ try {
   {
     const { ctx, page, errors } = await open(browser, { ...devices['Pixel 7'], viewport: { width: 915, height: 412 } });
     const cdp = await ctx.newCDPSession(page);
-    const touch = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map((p, i) => ({ id: p.id ?? i, x: p.x, y: p.y, radiusX: 4, radiusY: 4, force: 1 })) });
-    const center = async sel => { const r = await page.locator(sel).boundingBox(); return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
+    const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd', pts: { id?: number; x: number; y: number }[]) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts.map((p, i) => ({ id: p.id ?? i, x: p.x, y: p.y, radiusX: 4, radiusY: 4, force: 1 })) });
+    const center = async (sel: string) => { const r = (await page.locator(sel).boundingBox())!; return { x: r.x + r.width / 2, y: r.y + r.height / 2 }; };
     // toucher : doigt posé jusqu'à ce que la condition soit vraie (ou au moins ms), puis levé
-    const tap = async (sel, ms = 80, cond) => { const c = await center(sel); await touch('touchStart', [c]); const ok = cond ? await until(page, cond) : (await sleep(ms), true); await touch('touchEnd', []); await sleep(60); return ok; };
+    const tap = async (sel: string, ms = 80, cond?: () => unknown) => { const c = await center(sel); await touch('touchStart', [c]); const ok = cond ? await until(page, cond) : (await sleep(ms), true); await touch('touchEnd', []); await sleep(60); return ok; };
     // premier toucher : les commandes tactiles apparaissent
     await tap('#bPlay');
     check(await waitState(page, 'play'), 'toucher JOUER lance la plongée');
     check(await page.locator('#touch.on').count() === 1, 'les commandes tactiles s\'affichent après un toucher');
     check(await page.evaluate(() => window.__kev.IN.mode) === 'touch', 'le jeu passe en mode tactile');
     await sandbox(page);
-    const st = await page.locator('#stage').boundingBox();
+    const st = (await page.locator('#stage').boundingBox())!;
     for (const id of ['#tAtk', '#tDash', '#tShot', '#tNova', '#tPause']) {
       const r = await page.locator(id).boundingBox();
-      check(r && r.width >= 44 && r.height >= 44 && r.x >= st.x - 1 && r.x + r.width <= st.x + st.width + 1, `${id} : visible et au moins 44 px, la taille d’un doigt (${r ? Math.round(r.width) : 0} px)`);
+      check(!!r && r.width >= 44 && r.height >= 44 && r.x >= st.x - 1 && r.x + r.width <= st.x + st.width + 1, `${id} : visible et au moins 44 px, la taille d’un doigt (${r ? Math.round(r.width) : 0} px)`);
     }
     // joystick : apparaît sous le doigt, déplace le héros, disparaît au relâchement
     await home(page); await page.evaluate(() => { window.__kev.P.y = 420; });
@@ -296,7 +301,7 @@ try {
     await home(page); await page.evaluate(() => { window.__kev.projs.length = 0; });
     check(await tap('#tShot', 0, () => window.__kev.projs.length > 0 || window.__kev.P.shotCd > 0), 'RUNE : tir de rune');
     await home(page); await sleep(1000); a = await P(page);
-    { const c = await center('#tDash'); await touch('touchStart', [c]); await until(page, n => window.__kev.P.dashCh < n || window.__kev.P.dashT > 0, a.dashCh); b = await P(page); await touch('touchEnd', []); }
+    { const c = await center('#tDash'); await touch('touchStart', [c]); await until(page, (n: number) => window.__kev.P.dashCh < n || window.__kev.P.dashT > 0, a.dashCh); b = await P(page); await touch('touchEnd', []); }
     check(b.dashCh < a.dashCh || b.dashT > 0, 'ESQUIVE : esquive');
     await page.evaluate(() => { window.__kev.P.nova = 100; });
     check(await tap('#tNova', 0, () => window.__kev.P.nova < 100), 'NOVA : Nova déclenchée');
@@ -323,7 +328,7 @@ try {
     await tap('#tPause');
     check(await waitState(page, 'pause'), 'II : pause');
     check(await page.locator('#touch').evaluate(e => getComputedStyle(e).visibility) === 'hidden', 'en pause, les commandes tactiles sont masquées');
-    await until(page, () => document.getElementById('oPause').classList.contains('on'));
+    await until(page, () => document.getElementById('oPause')!.classList.contains('on'));
     await tap('#bResume');
     check(await waitState(page, 'play'), 'toucher REPRENDRE : la plongée reprend');
     // un glissé sur la moitié droite de l'écran ne crée pas de joystick
@@ -338,7 +343,7 @@ try {
     await ctx.close();
   }
 } catch (e) {
-  fails.push(`erreur du test : ${e.stack || e}`);
+  fails.push(`erreur du test : ${(e as Error).stack || e}`);
   console.log(e);
 } finally { await browser.close(); server.stop(); }
 console.log(fails.length ? `\n${fails.length} échec(s) sur ${passed + fails.length} vérifications :\n  ${fails.join('\n  ')}` : `\nCommandes : ${passed} vérifications réussies (clavier, souris, manette, tactile).`);

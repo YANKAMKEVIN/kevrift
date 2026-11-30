@@ -57,7 +57,7 @@ const hook = {
   /** Nombre de visuels peints chargés (undefined tant que le chargement n'est pas fini). */ art: undefined as number | undefined,
   get P() { return etat.P; }, get S() { return etat.S; }, get enemies() { return etat.enemies; }, get room() { return etat.room; },
   get boss() { return etat.boss; }, get portals() { return etat.portals; },
-  get projs() { return etat.projs; }, get slashes() { return etat.slashes; }, IN, T,
+  get projs() { return etat.projs; }, get bullets() { return etat.bullets; }, get spawners() { return etat.spawners; }, get slashes() { return etat.slashes; }, IN, T,
   set roomNum(v: number) { etat.roomNum = v; }, set stageIdx(v: number) { etat.stageIdx = v; }, set roomInStage(v: number) { etat.roomInStage = v; },
   get running() { return running; },
 };

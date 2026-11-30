@@ -5,8 +5,8 @@
 import { spawn } from 'node:child_process';
 import { createServer, connect } from 'node:net';
 
-const free = port => new Promise(res => { const s = createServer().once('error', () => res(false)).listen(port, '127.0.0.1', () => s.close(() => res(true))); });
-const sleep = ms => new Promise(r => setTimeout(r, ms));
+const free = (port: number) => new Promise<boolean>(res => { const s = createServer().once('error', () => res(false)).listen(port, '127.0.0.1', () => s.close(() => res(true))); });
+const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
 
 /** Démarre le serveur ; renvoie { base, stop }. */
 export async function startServer() {

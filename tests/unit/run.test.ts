@@ -1,6 +1,6 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import { etat, game, assistedRun, start, run, wireUi, keys, pressed, DT } from './helpers.mjs';
+import { etat, game, outcome, assistedRun, start, run, wireUi, keys, pressed, DT } from './helpers.ts';
 import { PLAN, BOSS_HP } from '../../src/config.ts';
 import { UPS } from '../../src/sim/ups.ts';
 import { rollUps, takeUp, planWaves, solidAt } from '../../src/sim/rooms.ts';
@@ -11,19 +11,22 @@ const ROOMS = PLAN.reduce((a, p) => a + p[1], 0);
 
 test('plongée complète : 3 strates, toutes les salles, le boss vaincu, écran de victoire', () => {
   const { log, rooms } = assistedRun(7);
-  assert.equal(game.ended, true, `journal : ${log.join(' ')}`);
+  assert.equal(outcome.ended, true, `journal : ${log.join(' ')}`);
   assert.equal(rooms.at(-1), 'boss');
   assert.equal(rooms.length, ROOMS + 1, `salles : ${rooms.join(' ')}`);
   assert.equal(etat.stageIdx, 2);
   assert.ok(game.kills > 30, `${game.kills} ennemis vaincus`);
   assert.ok(log.filter(x => UPS.some(u => u.id === x)).length >= 4, 'des pouvoirs gagnés en route');
-  assert.ok(etat.boss.dead);
+  assert.ok(etat.boss!.dead);
 });
 
 test('la même graine donne la même plongée', () => {
-  const a = assistedRun(42).rooms.join();
-  const b = assistedRun(42).rooms.join();
-  assert.equal(a, b);
+  const a = assistedRun(42), b = assistedRun(42);
+  // la plongée doit aller au bout (avant, l'issue de la plongée précédente arrêtait celle-ci dès la première image)
+  assert.equal(a.rooms.length, ROOMS + 1, `salles : ${a.rooms.join(' ')}`);
+  assert.equal(a.log.at(-1), 'VICTOIRE');
+  assert.equal(a.rooms.join(), b.rooms.join());
+  assert.equal(a.log.join(), b.log.join());
 });
 
 test('une nouvelle plongée part de zéro', () => {
@@ -83,7 +86,7 @@ test('prendre un coup, invulnérabilité brève, esquive, mort', () => {
 
 test('les pouvoirs changent les statistiques et respectent leur niveau maximum', () => {
   wireUi(); start(6);
-  const lame = UPS.find(u => u.id === 'lame'); const d0 = etat.S.dmg;
+  const lame = UPS.find(u => u.id === 'lame')!; const d0 = etat.S.dmg;
   takeUp(lame); assert.ok(etat.S.dmg > d0);
   for (let i = 0; i < 20; i++) for (const u of rollUps(3)) { takeUp(u); }
   for (const u of UPS) assert.ok((game.taken[u.id] || 0) <= u.max, u.id);
@@ -101,9 +104,10 @@ test('le boss a ses points de vie et change de phase', () => {
   game.trans = { t: 0, type: 'boss', done: false };
   for (let i = 0; i < 60; i++) update(DT, null);
   assert.equal(etat.room.type, 'boss');
-  assert.equal(etat.boss.hp, BOSS_HP);
-  etat.boss.invT = 0; etat.boss.intro = 0;
-  hitEnemy(etat.boss, BOSS_HP * .5, 0, 0);
+  const boss = etat.boss!;
+  assert.equal(boss.hp, BOSS_HP);
+  boss.invT = 0; boss.intro = 0;
+  hitEnemy(boss, BOSS_HP * .5, 0, 0);
   etat.P.inv = 99; for (let i = 0; i < 30; i++) update(DT, null);
-  assert.ok(etat.boss.phase >= 2, `phase ${etat.boss.phase}`);
+  assert.ok(boss.phase >= 2, `phase ${boss.phase}`);
 });

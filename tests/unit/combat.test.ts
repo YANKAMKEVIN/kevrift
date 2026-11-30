@@ -1,13 +1,14 @@
 import { describe, test, expect, beforeEach } from 'vitest';
-import { etat, game, start, wireUi, keys, pressed, DT, run } from './helpers.mjs';
+import { etat, game, start, wireUi, keys, pressed, DT, run } from './helpers.ts';
 import { EDEF, W } from '../../src/config.ts';
 import { attack, dash, doNova, eShoot, explode, heal, hitEnemy, hurtPlayer, killEnemy, makeEnemy, moveCircle, shoot, aimDir } from '../../src/sim/combat.ts';
 import { update } from '../../src/sim/update.ts';
 import { solidAt } from '../../src/sim/rooms.ts';
 import { R } from '../../src/sim/math.ts';
+import type { EnemyKind } from '../../src/sim/state.ts';
 
 /** Arène vide avec un ennemi prêt à se battre. */
-function lone(type = 'mite', dx = 0, dy = -40, elite = false) {
+function lone(type: EnemyKind = 'mite', dx = 0, dy = -40, elite = false) {
   etat.enemies.length = 0; etat.spawners.length = 0; etat.room.waves = []; etat.room.wave = 99;
   const e = makeEnemy(type, etat.P.x + dx, etat.P.y + dy, elite); e.spawnT = 0; etat.enemies.push(e);
   return e;
@@ -90,7 +91,7 @@ describe('le héros frappe', () => {
 });
 
 describe('ennemis vaincus', () => {
-  test.each(Object.keys(EDEF).filter(t => t !== 'mini'))('%s : laisse ses éclats', type => {
+  test.each((Object.keys(EDEF) as EnemyKind[]).filter(t => t !== 'mini'))('%s : laisse ses éclats', type => {
     const e = lone(type); etat.picks.length = 0; R.f = () => .99;
     killEnemy(e);
     expect(etat.picks.filter(p => p.k === 'shard')).toHaveLength(EDEF[type].shards);

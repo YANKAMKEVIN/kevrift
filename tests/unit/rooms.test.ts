@@ -1,12 +1,13 @@
 import { describe, test, expect, beforeEach } from 'vitest';
-import { etat, game, start, wireUi, run, DT } from './helpers.mjs';
+import { etat, game, start, wireUi, run, DT } from './helpers.ts';
 import { BORDER, EDEF, H, PLAN, W, ZONES } from '../../src/config.ts';
 import { advance, freeSpot, openPortals, planWaves, rectHit, solidAt, roomCleared } from '../../src/sim/rooms.ts';
 import { music } from '../../src/sim/state.ts';
+import type { Wall } from '../../src/sim/state.ts';
 import { update } from '../../src/sim/update.ts';
 
 const ROOMS = PLAN.reduce((a, p) => a + p[1], 0);
-const inner = w => !w.b;
+const inner = (w: Wall) => !w.b;
 const POOL = [
   new Set(['mite', 'spitter', 'bomber', 'splitter']),
   new Set(['mite', 'spitter', 'bomber', 'brute', 'sentinel', 'splitter', 'weaver']),
@@ -79,8 +80,8 @@ describe('vagues d\'ennemis', () => {
     etat.roomNum = 2; advance('defi');
     expect(etat.room.waves).toHaveLength(3);
     const last = etat.room.waves[2];
-    expect(last.at(-1).elite).toBe(true);
-    expect(['splitter', 'brute', 'weaver']).toContain(last.at(-1).type);
+    expect(last.at(-1)!.elite).toBe(true);
+    expect(['splitter', 'brute', 'weaver']).toContain(last.at(-1)!.type);
   });
   test('le budget grandit avec la profondeur', () => {
     const cost = () => etat.room.waves.flat().reduce((a, w) => a + EDEF[w.type].cost, 0);
@@ -118,19 +119,19 @@ describe('salles spéciales', () => {
   test('fontaine : déjà purifiée, portails ouverts, soigne 45 PV une seule fois', () => {
     start(6); etat.P.hp = 20; advance('fountain');
     expect(etat.room.cleared).toBe(true); expect(etat.portals.length).toBeGreaterThan(0);
-    etat.P.x = etat.room.obj.x; etat.P.y = etat.room.obj.y + 10; update(DT, null);
-    expect(etat.room.obj.used).toBe(true);
+    etat.P.x = etat.room.obj!.x; etat.P.y = etat.room.obj!.y + 10; update(DT, null);
+    expect(etat.room.obj!.used).toBe(true);
     expect(etat.P.hp).toBe(65);
     update(DT, null); expect(etat.P.hp).toBe(65);
   });
   test('marchand : s\'ouvre quand on s\'approche', () => {
     start(6);
     advance('shop');
-    expect(etat.room.obj.kind).toBe('shop');
-    etat.P.x = etat.room.obj.x; etat.P.y = etat.room.obj.y + 30;
+    expect(etat.room.obj!.kind).toBe('shop');
+    etat.P.x = etat.room.obj!.x; etat.P.y = etat.room.obj!.y + 30;
     const portals0 = etat.portals.length;
     run(70);
-    expect(etat.room.obj.used).toBe(true);
+    expect(etat.room.obj!.used).toBe(true);
     expect(etat.portals.length).toBeGreaterThan(portals0); // le wireUi de test quitte la boutique : portails ouverts
   });
 });
@@ -162,7 +163,7 @@ describe('portails et progression', () => {
     start(9); etat.roomInStage = PLAN[0][1] - 1; etat.roomNum = PLAN[0][1] - 1; etat.P.hp = 40;
     advance('combat');
     expect(etat.stageIdx).toBe(1); expect(etat.roomInStage).toBe(0);
-    expect(game.banner.s).toBe(ZONES[1].name);
+    expect(game.banner!.s).toBe(ZONES[1].name);
     expect(music.zone).toBe(1);
     expect(etat.P.hp).toBe(70);
   });

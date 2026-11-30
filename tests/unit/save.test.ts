@@ -2,7 +2,8 @@ import { test, describe } from 'vitest';
 import assert from 'node:assert/strict';
 import { KEY, LEGACY, SAVE_VERSION, defaults, parse, migrate, isValid, load, write, fromLegacy, beats } from '../../src/save.ts';
 import { TOP_N, v1ToV2, addToTop, addToStats, emptyStats, isStats, byRank } from '../../src/save.ts';
-import { memStore } from './helpers.mjs';
+import { memStore, brokenStore } from './helpers.ts';
+import type { Best } from '../../src/save.ts';
 
 const best = { score: 72.5, won: false, rooms: 7, time: 412.3 };
 
@@ -18,7 +19,7 @@ test('aller-retour : ce qui est sauvé est relu à l\'identique', () => {
 test('sauvegarde absente : valeurs par défaut', () => assert.deepEqual(load(memStore()), defaults()));
 
 test('stockage bloqué (navigation privée) : le jeu tourne quand même', () => {
-  const blocked = { getItem() { throw new Error('bloqué'); }, setItem() { throw new Error('bloqué'); }, removeItem() {} };
+  const blocked = brokenStore({ removeItem() {} });
   assert.deepEqual(load(blocked), defaults());
   assert.equal(write(blocked, defaults()), false);
   assert.deepEqual(load(null), defaults());
@@ -50,7 +51,7 @@ test('ancien format (kevrift_cfg, kevrift_best) : repris une fois, puis ancienne
   assert.deepEqual(d.best, best);
   assert.equal(st.getItem(LEGACY.cfg), null);
   assert.equal(st.getItem(LEGACY.best), null);
-  assert.deepEqual(JSON.parse(st.getItem(KEY)), d);
+  assert.deepEqual(JSON.parse(st.getItem(KEY)!), d);
 });
 
 test('ancien format partiel ou abîmé : on garde ce qui est lisible', () => {
@@ -76,7 +77,7 @@ test('write() refuse d\'écrire un état invalide', () => {
 /* ---------- version 2 : palmarès et carrière ---------- */
 
 
-const v1 = (best = null) => ({ version: 1, cfg: { mus: 40, sfx: 50, shake: false, glow: true }, best });
+const v1 = (best: Best | null = null) => ({ version: 1, cfg: { mus: 40, sfx: 50, shake: false, glow: true }, best });
 
 describe('sauvegarde v2', () => {
   test('une sauvegarde v1 est migrée : réglages gardés, record en tête du palmarès', () => {
@@ -90,6 +91,7 @@ describe('sauvegarde v2', () => {
   });
   test('v1 sans record : palmarès vide, carrière à zéro', () => {
     const d = parse(JSON.stringify(v1()));
+    assert.ok(d);
     assert.deepEqual(d.top, []); assert.deepEqual(d.stats, emptyStats());
   });
   test('v1 avec une victoire : carrière qui le dit', () => {
@@ -97,7 +99,7 @@ describe('sauvegarde v2', () => {
     assert.equal(d.stats.wins, 1); assert.equal(d.stats.deepest, 3);
   });
   test('palmarès : trié, limité aux 5 meilleures', () => {
-    let top = [];
+    let top: Best[] = [];
     for (const score of [10, 50, 30, 70, 20, 90, 5]) top = addToTop(top, { score, won: false, rooms: 1, time: 60 });
     assert.equal(top.length, TOP_N);
     assert.deepEqual(top.map(b => b.score), [90, 70, 50, 30, 20]);
@@ -139,7 +141,7 @@ describe('sauvegarde v2', () => {
     assert.equal(parse(JSON.stringify({ ...defaults(), top: 'rien' })), null);
   });
   test('la migration ne modifie pas l\'objet d\'origine', () => {
-    const d = v1(best); migrate(d); assert.equal(d.version, 1); assert.equal(d.top, undefined);
+    const d = v1(best); migrate(d); assert.equal(d.version, 1); assert.equal('top' in d, false);
   });
   test('aller-retour v2 complet', () => {
     const st = memStore(); const d = defaults();
@@ -147,7 +149,7 @@ describe('sauvegarde v2', () => {
     assert.ok(write(st, d)); assert.deepEqual(load(st), d);
   });
   test('stockage plein à l\'écriture : échec signalé, pas d\'exception', () => {
-    const full = { getItem: () => null, setItem() { throw new DOMException('plein', 'QuotaExceededError'); }, removeItem() {} };
+    const full = brokenStore({ getItem: () => null, setItem() { throw new DOMException('plein', 'QuotaExceededError'); }, removeItem() {} });
     assert.equal(write(full, defaults()), false);
   });
 });

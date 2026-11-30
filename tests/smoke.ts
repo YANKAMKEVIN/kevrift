@@ -1,11 +1,12 @@
 // Test de fumée : charge le jeu sur ordinateur et téléphones, le lance, joue ~20 s
 // avec de vraies entrées et échoue sur toute erreur console, débordement ou bouton
-// inaccessible. Réglages propres au jeu : tests/smoke.config.mjs.
+// inaccessible. Réglages propres au jeu : tests/smoke.config.ts.
 // Lancer : npm test   (serveur local démarré automatiquement)
 import { chromium, devices } from 'playwright';
+import type { CDPSession, Page } from 'playwright';
 import { mkdirSync } from 'node:fs';
-import cfg from './smoke.config.mjs';
-import { startServer } from './serveur.mjs';
+import cfg from './smoke.config.ts';
+import { startServer } from './serveur.ts';
 
 // SITE_DIR=dist : teste la version construite par Vite plutôt que les sources
 const server = await startServer();
@@ -20,28 +21,28 @@ const PROFILES = [
 ];
 const only = process.env.SMOKE_ONLY;
 
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-const failures = [];
-const fail = (p, msg) => { failures.push(`[${p}] ${msg}`); console.log(`  ÉCHEC ${msg}`); };
-const ignored = t => (cfg.ignoreErrors || []).some(re => re.test(t));
+const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
+const failures: string[] = [];
+const fail = (p: string, msg: string) => { failures.push(`[${p}] ${msg}`); console.log(`  ÉCHEC ${msg}`); };
+const ignored = (t: string) => (cfg.ignoreErrors || []).some(re => re.test(t));
 
 
 // Chaque bouton visible doit pouvoir être amené à l'écran (défilement compris) et y tenir.
-async function checkButtons(page, p, step) {
+async function checkButtons(page: Page, p: string, step: string) {
   const bad = await page.evaluate(() => {
-    const out = [];
-    for (const el of document.querySelectorAll('button, [role=button], a[href], input, select')) {
+    const out: string[] = [];
+    for (const el of document.querySelectorAll<HTMLElement>('button, [role=button], a[href], input, select')) {
       const cs = getComputedStyle(el), r0 = el.getBoundingClientRect();
       if (cs.display === 'none' || cs.visibility === 'hidden' || +cs.opacity === 0 || r0.width === 0 || r0.height === 0) continue;
       if (el.closest('[hidden], [aria-hidden=true], [inert]')) continue;
       // tiroir fermé, rangé hors écran par une transformation : ce n'est pas un bug
-      let a = el, moved = false;
+      let a: HTMLElement | null = el, moved = false;
       while ((a = a.parentElement)) if (getComputedStyle(a).transform !== 'none') { moved = true; break; }
       if (moved) continue;
       el.scrollIntoView({ block: 'nearest', inline: 'nearest' });
       const r = el.getBoundingClientRect();
       if (r.bottom > innerHeight + 1 || r.right > innerWidth + 1 || r.top < -1 || r.left < -1)
-        out.push(`${el.id ? '#' + el.id : el.tagName.toLowerCase()} « ${(el.innerText || el.value || el.getAttribute('aria-label') || '').trim().slice(0, 30)} »`);
+        out.push(`${el.id ? '#' + el.id : el.tagName.toLowerCase()} « ${(el.innerText || (el as HTMLInputElement).value || el.getAttribute('aria-label') || '').trim().slice(0, 30)} »`);
     }
     window.scrollTo(0, 0);
     return out;
@@ -51,15 +52,15 @@ async function checkButtons(page, p, step) {
   if (ov > 2) fail(p, `${step} : la page déborde de ${ov} px à l'horizontale`);
 }
 
-async function act(page, touch, sel) {
+async function act(page: Page, touch: boolean, sel: string) {
   const el = page.locator(sel).first();
   await el.waitFor({ state: 'visible', timeout: 8000 });
   if (touch) await el.tap({ timeout: 8000 }); else await el.click({ timeout: 8000 });
   await sleep(600);
 }
 
-async function play(page, touch, cdp) {
-  const { width: w, height: h } = page.viewportSize();
+async function play(page: Page, touch: boolean, cdp: CDPSession | null) {
+  const { width: w, height: h } = page.viewportSize()!;
   const keys = cfg.keys || ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Space'];
   const t0 = Date.now(); let i = 0;
   while (Date.now() - t0 < PLAY_MS) {
@@ -67,7 +68,7 @@ async function play(page, touch, cdp) {
     if (touch) {
       // glissé puis toucher, dans la zone de jeu
       const x = w * (0.3 + 0.4 * Math.random()), y = h * (0.35 + 0.35 * Math.random());
-      const tp = (type, pts) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
+      const tp = (type: 'touchStart' | 'touchMove' | 'touchEnd', pts: { x: number; y: number }[]) => cdp!.send('Input.dispatchTouchEvent', { type, touchPoints: pts });
       await tp('touchStart', [{ x, y }]);
       for (let k = 1; k <= 6; k++) await tp('touchMove', [{ x: x + k * 12 * (i % 2 ? 1 : -1), y: y + k * 4 }]);
       await tp('touchEnd', []);
@@ -80,9 +81,9 @@ async function play(page, touch, cdp) {
   }
 }
 
-async function fps(page, ms = 2000) {
-  return page.evaluate(ms => new Promise(res => { let n = 0; const t0 = performance.now();
-    (function f(t) { n++; if (t - t0 < ms) requestAnimationFrame(f); else res(n * 1000 / (t - t0)); })(t0); }), ms);
+async function fps(page: Page, ms = 2000) {
+  return page.evaluate(ms => new Promise<number>(res => { let n = 0; const t0 = performance.now();
+    (function f(t: number) { n++; if (t - t0 < ms) requestAnimationFrame(f); else res(n * 1000 / (t - t0)); })(t0); }), ms);
 }
 
 try {
@@ -93,7 +94,7 @@ try {
     console.log(`▶ ${prof.name}`);
     const ctx = await browser.newContext(prof.ctx);
     const page = await ctx.newPage();
-    const errors = [];
+    const errors: string[] = [];
     page.on('console', m => { const t = `${m.text()} ${m.location()?.url || ''}`; if (m.type() === 'error' && !ignored(t)) errors.push(t.trim()); });
     page.on('pageerror', e => { if (!ignored(e.message)) errors.push(e.message); });
     page.on('requestfailed', r => { if (r.url().startsWith(ORIGIN) && !ignored(r.url())) errors.push(`requête échouée ${r.url()}`); });
@@ -103,7 +104,7 @@ try {
     await checkButtons(page, prof.name, 'accueil');
     await page.screenshot({ path: `${SHOTS}/${prof.name}-1-accueil.png` });
     for (const sel of (prof.touch ? cfg.startTouch || cfg.start : cfg.start) || []) {
-      try { await act(page, prof.touch, sel); } catch (e) { fail(prof.name, `impossible d'actionner ${sel} : ${e.message.split('\n')[0]}`); }
+      try { await act(page, prof.touch, sel); } catch (e) { fail(prof.name, `impossible d'actionner ${sel} : ${(e as Error).message.split('\n')[0]}`); }
     }
     await sleep(1000);
     // éléments qui doivent être visibles une fois le jeu lancé (ex. bouton d'export)
@@ -126,7 +127,7 @@ try {
   }
   await browser.close();
 } catch (e) {
-  failures.push(`erreur du test : ${e.stack || e}`);
+  failures.push(`erreur du test : ${(e as Error).stack || e}`);
 } finally {
   server.stop();
 }
