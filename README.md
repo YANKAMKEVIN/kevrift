@@ -13,6 +13,16 @@ npm ci
 npm start          # puis ouvrir http://localhost:8000
 ```
 
+## Appli Android
+
+APK installable (Capacitor), plein écran et en paysage, icône et écran de démarrage tirés des illustrations du jeu (le héros de cristal devant la Faille en fusion). L’APK se télécharge depuis le téléphone : <https://github.com/yankamkevin/kevrift/releases/latest/download/kevrift.apk> (l’ouvrir, puis autoriser l’installation).
+
+- Bouton retour, comme Échap : l’aide et les réglages reviennent à l’écran d’avant, la plongée se met en pause (dans la pause, elle reprend) ; en fin de plongée il ramène au titre ; au titre, il quitte l’appli. Pendant le choix d’un pouvoir ou chez le marchand, il ne fait rien.
+- Quand l’appli passe derrière, le son se coupe et la plongée attend en pause au retour.
+- Tout est embarqué, polices comprises : l’appli marche hors ligne.
+
+La CI (`.github/workflows/android.yml`) construit l’APK, le fait jouer au doigt sur un émulateur Android (`e2e/android.mjs` : aide, réglages, joystick et lame au doigt, pause, arrière-plan, paysage imposé, fin de plongée) puis le publie dans les Releases à chaque fusion. Signature : secrets `ANDROID_KEYSTORE_BASE64` et `ANDROID_KEYSTORE_PASSWORD`, créés par `bash mobile/creer-cle.sh`.
+
 ## Commandes
 
 | Action | Clavier et souris | Manette | Tactile |

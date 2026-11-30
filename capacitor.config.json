@@ -1,0 +1,15 @@
+{
+  "appId": "dev.kevin.kevrift",
+  "appName": "KEVRIFT",
+  "webDir": "dist",
+  "backgroundColor": "#020507",
+  "loggingBehavior": "debug",
+  "android": {
+    "backgroundColor": "#020507",
+    "allowMixedContent": false,
+    "captureInput": false
+  },
+  "plugins": {
+    "SystemBars": { "insetsHandling": "disable", "hidden": true }
+  }
+}

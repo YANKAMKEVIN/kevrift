@@ -19,17 +19,28 @@
     "partie": "node tests/partie.ts",
     "commandes": "node tests/commandes.ts",
     "menus": "node tests/menus.ts",
-    "captures": "playwright test"
+    "captures": "playwright test",
+    "mobile:sync": "npm run build && node mobile/check-dist.mjs && cap sync android",
+    "mobile:icones": "node mobile/icones.mjs",
+    "mobile:apk": "npm run mobile:sync && cd android && ./gradlew --no-daemon assembleRelease",
+    "mobile:test": "node e2e/android.mjs"
   },
   "devDependencies": {
+    "@capacitor/cli": "8.6.3",
     "@playwright/test": "1.63.0",
     "@types/node": "22.15.30",
     "playwright": "1.63.0",
+    "sharp": "0.35.5",
     "typescript": "5.8.3",
     "vite": "6.3.5",
     "vitest": "3.2.4"
   },
   "engines": {
     "node": ">=22.18"
+  },
+  "dependencies": {
+    "@capacitor/android": "8.6.3",
+    "@capacitor/app": "8.1.2",
+    "@capacitor/core": "8.6.3"
   }
 }
