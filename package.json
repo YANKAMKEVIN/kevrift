@@ -12,11 +12,12 @@
     "bot": "node tools/bot.ts",
     "build": "vite build",
     "preview": "vite preview --port 8000",
-    "e2e": "npm run smoke && npm run smoke:dist && npm run partie && npm run commandes",
+    "e2e": "npm run smoke && npm run smoke:dist && npm run partie && npm run commandes && npm run menus",
     "smoke": "node tests/smoke.ts",
     "smoke:dist": "SITE_DIR=dist SMOKE_PLAY_MS=8000 node tests/smoke.ts",
     "partie": "node tests/partie.ts",
-    "commandes": "node tests/commandes.ts"
+    "commandes": "node tests/commandes.ts",
+    "menus": "node tests/menus.ts"
   },
   "devDependencies": {
     "@types/node": "22.15.30",

@@ -6,6 +6,7 @@ import { AU } from './audio.ts';
 import { IN, T, game, keys, pressed } from './sim/state.ts';
 import type { PadState } from './sim/state.ts';
 import { togglePause } from './ui.ts';
+import { demo, demoInput } from './demo.ts';
 
 // fronts montants pour l'action en cours
 addEventListener('keydown', e => {
@@ -14,10 +15,23 @@ addEventListener('keydown', e => {
   if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.code) && game.state === 'play') e.preventDefault();
   if (e.code === 'Escape' || e.code === 'KeyP') togglePause();
   if (game.state === 'play') { if (e.code === 'Space' || e.code === 'ShiftLeft' || e.code === 'ShiftRight') pressed.dash = 1; if (e.code === 'KeyE') pressed.nova = 1; }
-  if (game.state !== 'play') AU.init();
+  if (game.state !== 'play') { AU.init(); if (e.code.startsWith('Arrow')) menuArrow(e); }
   IN.mode = IN.mode === 'touch' || IN.mode === 'pad' ? 'kb' : IN.mode;
 });
 addEventListener('keyup', e => { keys[e.code] = false; });
+/** Fenêtre quittée (Alt+Tab, clic ailleurs) : le relâchement des touches n'arrivera jamais, on relâche tout. */
+export function releaseAll() {
+  for (const k in keys) keys[k] = false;
+  IN.mouse.l = IN.mouse.r = false;
+}
+addEventListener('blur', releaseAll);
+/** Flèches dans les menus : passent d'un bouton à l'autre (gauche / droite règlent un curseur de volume). */
+function menuArrow(e: KeyboardEvent) {
+  const a = document.activeElement;
+  if (a instanceof HTMLInputElement && a.type === 'range' && (e.code === 'ArrowLeft' || e.code === 'ArrowRight')) return;
+  e.preventDefault();
+  menuNav(e.code === 'ArrowUp' || e.code === 'ArrowLeft' ? -1 : 1);
+}
 function toWorld(cx: number, cy: number) { const r = cv.getBoundingClientRect(); return { x: (cx - r.left) / r.width * W, y: (cy - r.top) / r.height * H }; }
 cv.addEventListener('pointermove', e => { if (e.pointerType !== 'mouse') return; const p = toWorld(e.clientX, e.clientY); IN.mouse.x = p.x; IN.mouse.y = p.y; IN.mouse.t = performance.now(); IN.mode = 'mouse'; });
 cv.addEventListener('pointerdown', e => {
@@ -30,7 +44,7 @@ addEventListener('pointerup', e => { if (e.pointerType !== 'mouse') return; if (
 cv.addEventListener('contextmenu', e => e.preventDefault());
 /* tactile */
 export const touchUI = $('touch'), joy = $('joy'), joyK = joy.firstElementChild as HTMLElement;
-function enableTouch() { if (IN.mode !== 'touch') { IN.mode = 'touch'; } touchUI.classList.add('on'); $('rot').classList.add('need'); }
+function enableTouch() { if (IN.mode !== 'touch') { IN.mode = 'touch'; } touchUI.classList.add('on'); stage.classList.add('tactile'); $('rot').classList.add('need'); }
 addEventListener('touchstart', () => { enableTouch(); AU.init(); }, { passive: true });
 stage.addEventListener('pointerdown', (e: PointerEvent) => {
   if (e.pointerType !== 'touch' || game.state !== 'play') return;
@@ -72,6 +86,13 @@ export function pollPad(dt: number): PadState | null {
   const dz = (v: number) => Math.abs(v) < .2 ? 0 : v;
   const st = { lx: dz(gp.axes[0] || 0), ly: dz(gp.axes[1] || 0), rx: dz(gp.axes[2] || 0), ry: dz(gp.axes[3] || 0), atk: b(2) || b(7), shot: b(3) || b(6) };
   let any = !!(st.lx || st.ly || st.rx || st.ry); for (let i = 0; i < 16; i++) if (b(i)) any = true;
+  if (demo.on) {
+    // démo : un bouton ou un stick la coupe ; ce même appui ne doit rien valider sur l'écran titre
+    if (any) demoInput();
+    PAD.prev = gp.buttons.map((_, i) => b(i));
+    return null;
+  }
+  if (any) demo.idle = 0;
   if (any && IN.mode !== 'pad') { IN.mode = 'pad'; }
   if (edge(9) || (edge(8))) togglePause();
   if (game.state === 'play') {
@@ -81,10 +102,14 @@ export function pollPad(dt: number): PadState | null {
     // navigation dans les menus
     PAD.navT -= dt;
     const up = b(12) || st.ly < -.5, dn = b(13) || st.ly > .5, lf = b(14) || st.lx < -.5, rt = b(15) || st.lx > .5;
-    if ((up || dn || lf || rt) && PAD.navT <= 0) { menuNav(up || lf ? -1 : 1); PAD.navT = .22; }
+    const a = document.activeElement;
+    if ((lf || rt) && a instanceof HTMLInputElement && a.type === 'range') {
+      // curseur de volume : gauche / droite le règlent (sinon impossible à la manette)
+      if (PAD.navT <= 0) { a.value = String(+a.value + (rt ? 5 : -5)); a.dispatchEvent(new Event('input')); PAD.navT = .12; }
+    } else if ((up || dn || lf || rt) && PAD.navT <= 0) { menuNav(up || lf ? -1 : 1); PAD.navT = .22; }
     if (!(up || dn || lf || rt)) PAD.navT = 0;
     if (edge(0)) { const a = document.activeElement as HTMLElement | null; if (a && a.click && a !== document.body) a.click(); }
-    if (edge(1) && game.state === 'pause') togglePause();
+    if (edge(1)) togglePause(); // B : retour (aide ou réglages -> écran précédent, pause -> plongée)
   }
   PAD.prev = gp.buttons.map((_, i) => b(i));
   return st;
