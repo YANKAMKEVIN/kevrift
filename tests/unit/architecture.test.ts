@@ -1,13 +1,15 @@
 // Règles d'architecture : la simulation reste pure (testable sous Node, déterministe), les fichiers restent petits.
 import { describe, test, expect } from 'vitest';
-import { readFileSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync } from 'node:fs';
 import { join, relative } from 'node:path';
 
 const SRC = new URL('../../src/', import.meta.url).pathname;
-const files = dir => readdirSync(dir).flatMap(f => { const p = join(dir, f); return statSync(p).isDirectory() ? files(p) : p.endsWith('.ts') ? [p] : []; });
+const files = (dir: string): string[] => readdirSync(dir).flatMap(f => { const p = join(dir, f); return statSync(p).isDirectory() ? files(p) : p.endsWith('.ts') ? [p] : []; });
 const all = files(SRC);
+const TESTS = new URL('../', import.meta.url).pathname;
+const testFiles = files(TESTS);
 const sim = all.filter(f => relative(SRC, f).startsWith('sim/'));
-const code = f => readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
+const code = (f: string) => readFileSync(f, 'utf8').replace(/\/\*[\s\S]*?\*\//g, '').replace(/\/\/.*$/gm, '');
 
 describe('architecture', () => {
   test('la simulation existe', () => { expect(sim.length).toBeGreaterThanOrEqual(8); });
@@ -39,6 +41,24 @@ describe('architecture', () => {
   test.each(all.map(f => [relative(SRC, f), f]))('%s : imports relatifs explicites en .ts (exécutables tels quels par Node)', (_, f) => {
     const imports = [...readFileSync(f, 'utf8').matchAll(/from '(\.[^']+)'/g)].map(m => m[1]);
     for (const i of imports) expect(i, i).toMatch(/\.ts$/);
+  });
+  test('les tests aussi sont en TypeScript (plus aucun .js ni .mjs dans tests/)', () => {
+    const js = readdirSync(TESTS, { recursive: true }).filter(f => /\.(js|mjs|cjs)$/.test(String(f)));
+    expect(js).toEqual([]);
+  });
+  test.each(testFiles.map(f => [relative(TESTS, f), f]))('tests/%s : moins de 400 lignes, sans any ni @ts-ignore', (_, f) => {
+    const src = readFileSync(f, 'utf8');
+    expect(src.split('\n').length).toBeLessThan(400);
+    if (f.endsWith('architecture.test.ts')) return; // ce fichier contient les motifs recherchés
+    expect(code(f)).not.toMatch(/:\s*any\b|\bas any\b|<any>|any\[\]/);
+    expect(src).not.toMatch(/@ts-(ignore|nocheck|expect-error)/);
+  });
+  test('la page ne charge rien depuis un autre site (polices et scripts embarqués : le jeu marche hors ligne)', () => {
+    const html = readFileSync(new URL('../../index.html', import.meta.url), 'utf8');
+    const css = readFileSync(new URL('../../style.css', import.meta.url), 'utf8');
+    expect(html).not.toMatch(/(src|href)="(https?:)?\/\//);
+    expect(css).not.toMatch(/url\((['"])?(https?:)?\/\//);
+    for (const m of css.matchAll(/url\(([^)]+)\)/g)) expect(existsSync(new URL('../../' + m[1].replace(/['"]/g, ''), import.meta.url)), m[1]).toBe(true);
   });
   test('les entités de la simulation sont typées (plus de Record<string, any>)', () => {
     const types = readFileSync(join(SRC, 'sim/types.ts'), 'utf8');

@@ -40,15 +40,27 @@ export interface BotResult {
 /** Réglages d'une plongée du bot. */
 export interface BotOptions { seed?: number; guard?: boolean; maxFrames?: number }
 
-/** Joue une plongée complète. */
-export function playRun(opts: BotOptions = {}): BotResult {
-  const { guard = false, maxFrames = 60 * 60 * 25 } = opts;
-  const s = opts.seed ?? 1;
+/** Pilote : décide des commandes image par image (le bot de playRun, et le mode démo de l'écran titre). */
+export interface Pilot {
+  /** Remplit les commandes (touches, joystick, appuis) pour la prochaine image de simulation. */ step(): void;
+  /** Choix d'une carte de pouvoir (à brancher sur fx.choice). */ choice(): void;
+  /** Achats chez le marchand (à brancher sur fx.shop). */ shop(): void;
+}
+/** Crée un pilote pour la plongée en cours (à créer juste après newRun : il part de la position du héros).
+ * s : graine de son propre hasard, distinct de celui de la simulation. */
+export function createPilot(s: number): Pilot {
   const brain = mulberry32(s ^ 0x5eed);
-  const errors: string[] = [];
-  let ended = false, won = false, hits = 0;
-  Object.assign(fx, {
-    overlay() {}, roomLoaded() {},
+  let stuckT = 0, lastX = etat.P.x, lastY = etat.P.y, jig = 0;
+  return {
+    step() {
+      const want = think(brain, jig);
+      // coincé contre un mur : on part sur le côté un moment
+      const moved = Math.hypot(etat.P.x - lastX, etat.P.y - lastY);
+      lastX = etat.P.x; lastY = etat.P.y;
+      if (want && moved < .4) stuckT += BOT_DT; else stuckT = Math.max(0, stuckT - BOT_DT);
+      if (stuckT > .5) { jig = brain() < .5 ? 1 : -1; stuckT = -.6; }
+      if (stuckT >= 0 && jig && brain() < .01) jig = 0;
+    },
     choice() {
       const ups = rollUps(3, etat.room.type === 'defi');
       if (ups.length) takeUp(ups.slice().sort((a, b) => upScore(a) - upScore(b))[0]);
@@ -60,23 +72,32 @@ export function playRun(opts: BotOptions = {}): BotResult {
       for (const u of ups.sort((a, b) => upScore(a) - upScore(b))) if (game.shards >= price[u.r]) { game.shards -= price[u.r]; takeUp(u); }
       game.state = 'play'; openPortals();
     },
+  };
+}
+
+/** Joue une plongée complète. */
+export function playRun(opts: BotOptions = {}): BotResult {
+  const { guard = false, maxFrames = 60 * 60 * 25 } = opts;
+  const s = opts.seed ?? 1;
+  const errors: string[] = [];
+  let ended = false, won = false, hits = 0;
+  let pilot: Pilot | null = null;
+  Object.assign(fx, {
+    overlay() {}, roomLoaded() {},
+    choice() { pilot!.choice(); },
+    shop() { pilot!.shop(); },
     end(w: boolean) { ended = true; won = w; game.state = 'over'; },
   });
   seed(s);
   clearInputs();
   newRun();
+  pilot = createPilot(s);
   const path = [etat.room.type];
-  let room = etat.room, lastHp = etat.P.hp, stuckT = 0, lastX = etat.P.x, lastY = etat.P.y, jig = 0, frames = 0;
+  let room = etat.room, lastHp = etat.P.hp, frames = 0;
   for (; frames < maxFrames && !ended; frames++) {
     if (guard) etat.P.hp = etat.S.maxHp;
     // une image de commandes, puis une image de simulation
-    const want = think(brain, jig);
-    // coincé contre un mur : on part sur le côté un moment
-    const moved = Math.hypot(etat.P.x - lastX, etat.P.y - lastY);
-    lastX = etat.P.x; lastY = etat.P.y;
-    if (want && moved < .4) stuckT += BOT_DT; else stuckT = Math.max(0, stuckT - BOT_DT);
-    if (stuckT > .5) { jig = brain() < .5 ? 1 : -1; stuckT = -.6; }
-    if (stuckT >= 0 && jig && brain() < .01) jig = 0;
+    pilot.step();
     update(BOT_DT, null);
     if (etat.P.hp < lastHp) hits++;
     lastHp = etat.P.hp;
@@ -91,7 +112,8 @@ export function playRun(opts: BotOptions = {}): BotResult {
   };
 }
 
-function clearInputs() {
+/** Relâche toutes les commandes (touches, souris, joystick, appuis). */
+export function clearInputs() {
   for (const k in keys) keys[k] = false;
   pressed.dash = pressed.nova = 0;
   IN.mode = 'kb'; IN.mouse.l = IN.mouse.r = false;

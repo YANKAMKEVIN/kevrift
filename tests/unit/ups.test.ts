@@ -1,16 +1,17 @@
 import { describe, test, expect, beforeEach } from 'vitest';
-import { etat, game, start, wireUi } from './helpers.mjs';
+import { etat, game, start, wireUi } from './helpers.ts';
 import { UPS } from '../../src/sim/ups.ts';
 import { rollUps, takeUp } from '../../src/sim/rooms.ts';
 import { makeStats } from '../../src/sim/state.ts';
+import type { Stats } from '../../src/sim/state.ts';
 import { ICONS, RAR } from '../../src/config.ts';
 import { seed } from '../../src/sim/math.ts';
 
-const byId = id => UPS.find(u => u.id === id);
+const byId = (id: string) => { const u = UPS.find(x => x.id === id); if (!u) throw new Error(`pouvoir inconnu : ${id}`); return u; };
 beforeEach(() => { wireUi(); start(21); });
 
 // effet attendu de chaque pouvoir sur les statistiques de départ
-const EFFECTS = {
+const EFFECTS: Record<string, (s: Stats) => Partial<Stats>> = {
   lame: s => ({ dmg: s.dmg * 1.25 }), frenesie: s => ({ atkSpd: s.atkSpd * 1.18 }), portee: s => ({ range: s.range * 1.22 }),
   crit: s => ({ crit: s.crit + .12 }), tirrapide: s => ({ shotCd: s.shotCd * .75 }), runeforce: s => ({ shotDmg: s.shotDmg * 1.4 }),
   jumelle: s => ({ shots: s.shots + 1 }), percante: s => ({ pierce: s.pierce + 2 }), chercheuse: () => ({ homing: 1 }),
@@ -40,9 +41,10 @@ describe('effet de chaque pouvoir', () => {
   test.each(UPS.map(u => u.id))('%s', id => {
     const base = makeStats();
     takeUp(byId(id));
-    for (const [k, v] of Object.entries(EFFECTS[id](base))) expect(etat.S[k], k).toBeCloseTo(v, 9);
+    const S = etat.S as Record<string, number>, B = base as Record<string, number>;
+    for (const [k, v] of Object.entries(EFFECTS[id](base))) expect(S[k], k).toBeCloseTo(v, 9);
     // rien d'autre ne bouge
-    for (const k of Object.keys(base)) if (!(k in EFFECTS[id](base))) expect(etat.S[k], k).toBe(base[k]);
+    for (const k of Object.keys(base)) if (!(k in EFFECTS[id](base))) expect(S[k], k).toBe(B[k]);
     expect(game.taken[id]).toBe(1);
   });
   test('Cœur de Cristal soigne aussi 25 PV', () => { etat.P.hp = 50; takeUp(byId('coeur')); expect(etat.P.hp).toBe(75); });
@@ -68,7 +70,7 @@ describe('tirage des cartes', () => {
     expect(rollUps(3).map(u => u.id)).toEqual(['vitesse']);
   });
   test('défi et marchand : les raretés hautes sortent plus souvent', () => {
-    const rate = boost => { let hi = 0, n = 0; for (let s = 1; s <= 400; s++) { seed(s); for (const u of rollUps(3, boost)) { n++; if (u.r > 0) hi++; } } return hi / n; };
+    const rate = (boost: boolean) => { let hi = 0, n = 0; for (let s = 1; s <= 400; s++) { seed(s); for (const u of rollUps(3, boost)) { n++; if (u.r > 0) hi++; } } return hi / n; };
     const normal = rate(false), boosted = rate(true);
     expect(boosted).toBeGreaterThan(normal + .15);
   });

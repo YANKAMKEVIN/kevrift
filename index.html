@@ -4,8 +4,6 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>KEVRIFT</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=Unbounded:wght@700;900&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -38,7 +36,8 @@
   <div class="ov" id="oHelp">
     <h2>Comment jouer</h2>
     <div class="help">
-      <div><h3>Clavier et souris</h3><p><kbd>ZQSD</kbd> / <kbd>WASD</kbd> / flèches : bouger</p><p>Souris : viser</p><p>Clic gauche / <kbd>J</kbd> : lame</p><p>Clic droit / <kbd>K</kbd> : rune</p><p><kbd>Espace</kbd> / <kbd>Maj</kbd> : esquive</p><p><kbd>E</kbd> : Nova</p><p><kbd>Échap</kbd> : pause</p></div>
+      <div class="kb"><h3>Clavier et souris</h3><p><kbd>ZQSD</kbd> / <kbd>WASD</kbd> / flèches : bouger</p><p>Souris : viser</p><p>Clic gauche / <kbd>J</kbd> : lame</p><p>Clic droit / <kbd>K</kbd> : rune</p><p><kbd>Espace</kbd> / <kbd>Maj</kbd> : esquive</p><p><kbd>E</kbd> : Nova</p><p><kbd>Échap</kbd> : pause</p></div>
+      <div class="tact"><h3>Au doigt</h3><p>Pouce gauche : pose-le et glisse pour bouger</p><p>Visée automatique sur l'ennemi le plus proche</p><p><kbd>LAME</kbd> : tiens-la pour enchaîner les coups</p><p><kbd>RUNE</kbd> : tir</p><p><kbd>ESQUIVE</kbd> : esquive</p><p><kbd>NOVA</kbd> : quand le bouton brille</p><p><kbd>II</kbd> : pause</p></div>
       <div><h3>Manette</h3><p>Stick gauche : bouger</p><p>Stick droit : viser (sinon visée auto)</p><p><kbd>X</kbd> / <kbd>RT</kbd> : lame</p><p><kbd>Y</kbd> / <kbd>LT</kbd> : rune</p><p><kbd>A</kbd> / <kbd>RB</kbd> : esquive</p><p><kbd>B</kbd> / <kbd>LB</kbd> : Nova</p><p><kbd>Start</kbd> : pause</p></div>
       <div><h3>Astuces</h3><p>Ta lame <b>renvoie les projectiles</b> ennemis : frappe-les au bon moment.</p><p>L'esquive te rend intouchable un court instant.</p><p>Chaque coup charge la <b>Nova</b> : une onde qui balaie tout l'écran.</p><p>Après chaque salle, choisis une amélioration puis un portail.</p></div>
     </div>
@@ -75,6 +74,8 @@
       <button class="btn ghost" id="bQuit">ABANDONNER</button>
     </div>
   </div>
+
+  <div id="demoTag" role="status">DÉMO · appuie sur une touche ou touche l'écran pour revenir</div>
 
   <div class="ov" id="oEnd">
     <h2 id="endT">Tu es tombé</h2>

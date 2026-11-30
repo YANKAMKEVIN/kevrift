@@ -7,7 +7,7 @@
 // Lancer : npm run partie
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
-import { startServer } from './serveur.mjs';
+import { startServer } from './serveur.ts';
 
 // SITE_DIR=dist : teste la version construite par Vite plutôt que les sources
 const server = await startServer();
@@ -15,9 +15,9 @@ const URL = `${server.base}index.html?graine=11&turbo=4`;
 const OUT = process.env.SMOKE_SHOTS || 'test-results';
 const KEY = 'kevrift.sauvegarde';
 mkdirSync(OUT, { recursive: true });
-const sleep = ms => new Promise(r => setTimeout(r, ms));
-const fails = [];
-const check = (ok, msg) => { console.log(`${ok ? 'OK   ' : 'ÉCHEC'} ${msg}`); if (!ok) fails.push(msg); };
+const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
+const fails: string[] = [];
+const check = (ok: boolean, msg: string) => { console.log(`${ok ? 'OK   ' : 'ÉCHEC'} ${msg}`); if (!ok) fails.push(msg); };
 const ASSIST = () => {
   window.__assist = setInterval(() => {
     const k = __kev; if (k.game.state !== 'play') return;
@@ -32,11 +32,11 @@ const ASSIST = () => {
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage({ viewport: { width: 1280, height: 720 } });
-  const errors = [];
+  const errors: string[] = [];
   page.on('pageerror', e => errors.push(String(e)));
   page.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
   const save = () => page.evaluate(k => JSON.parse(localStorage.getItem(k) || 'null'), KEY);
-  const on = id => page.locator(`#${id}.on`).count().then(n => n > 0);
+  const on = (id: string) => page.locator(`#${id}.on`).count().then(n => n > 0);
 
   await page.goto(URL);
   check(/^v\d+\.\d+\.\d+$/.test(await page.locator('#ver').innerText()), 'numéro de version sur l\'écran titre');
@@ -60,7 +60,7 @@ try {
   await page.screenshot({ path: `${OUT}/partie-1-combat.png` });
 
   // onglet caché : la partie se met en pause et la boucle d'affichage s'arrête (batterie), puis repart
-  const setHidden = h => page.evaluate(h => { Object.defineProperty(document, 'hidden', { value: h, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, h);
+  const setHidden = (h: boolean) => page.evaluate(h => { Object.defineProperty(document, 'hidden', { value: h, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, h);
   await setHidden(true); await sleep(200);
   const hidden = await page.evaluate(() => ({ state: __kev.game.state, running: __kev.running, t: __kev.game.t }));
   await sleep(300);

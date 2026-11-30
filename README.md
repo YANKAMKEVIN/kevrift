@@ -35,11 +35,13 @@ npm start          # puis ouvrir http://localhost:8000
 - **La Nova** : chaque coup remplit une jauge qui déclenche une onde capable de balayer l'écran.
 - **Le boss** : l'Archonte Fracturé, en trois phases, avec des spirales, des lasers tournants, des charges et une pluie d'éclats.
 
+- **Le mode démo** : laisse l'écran titre tranquille 25 secondes et le bot joue une plongée devant toi, sans son. N'importe quelle touche, un clic ou un toucher te rend la main ; rien n'est sauvegardé.
+
 Les réglages (volume, secousses, lueur), ta meilleure partie, le palmarès de tes 5 meilleures plongées et ta carrière (plongées, victoires, ennemis vaincus) sont gardés dans ton navigateur.
 
 ## Technique
 
-Version 1.2.0 (affichée sur l'écran titre). Le code est en **TypeScript strict** (`src/**/*.ts`, aucun `any`). `npm run build` produit la version regroupée et minifiée dans `dist/` (Vite) ; c'est elle que GitHub Pages publie, par le workflow `.github/workflows/pages.yml`, à chaque fusion dans `main`.
+Version 1.3.0 (affichée sur l'écran titre). Le code est en **TypeScript strict** (`src/**/*.ts`, aucun `any`). `npm run build` produit la version regroupée et minifiée dans `dist/` (Vite) ; c'est elle que GitHub Pages publie, par le workflow `.github/workflows/pages.yml`, à chaque fusion dans `main`.
 
 Le code est séparé en deux mondes :
 
@@ -58,11 +60,12 @@ Le code est séparé en deux mondes :
 | `src/sim/bot.ts` | Bot qui joue des plongées entières (tests et `npm run bot`). |
 | `src/render/*.ts` | Toile et densité de pixels, sol, héros, ennemis, HUD, écran titre. |
 | `src/save.ts` | Sauvegarde versionnée. |
+| `src/demo.ts` | Mode démo de l'écran titre (le bot joue, rien n'est sauvegardé). |
 | `src/ui.ts`, `src/input.ts`, `src/audio.ts`, `src/art.ts` | Écrans, entrées (clavier, souris, manette, tactile), son, visuels peints. |
 
-Types : `npm run types` (`tsc` en mode strict, `noUnusedLocals`, `noImplicitReturns`…, aussi sur `tools/` et `vite.config.ts`). Les imports sont écrits en `.ts` et sans syntaxe propre à TypeScript à l'exécution : Node 22.18+ exécute la simulation telle quelle (`node tools/bot.ts`).
-`?graine=N` rend une plongée reproductible et `?turbo=N` l'accélère (utilisés par les tests).
-Perf mobile : densité de pixels plafonnée à 2, boucle d'affichage et son arrêtés quand l'onglet est caché, listes d'entités filtrées sur place.
+Types : `npm run types` (`tsc` en mode strict, `noUnusedLocals`, `noImplicitReturns`…, aussi sur `tools/`, `tests/` et les fichiers de configuration). Les imports sont écrits en `.ts` et sans syntaxe propre à TypeScript à l'exécution : Node 22.18+ exécute la simulation telle quelle (`node tools/bot.ts`).
+`?graine=N` rend une plongée reproductible et `?turbo=N` l'accélère (utilisés par les tests). `?demo=N` règle le délai du mode démo en secondes (`?demo=0` le coupe ; il est coupé d'office avec `?graine`).
+Perf mobile : densité de pixels plafonnée à 2, boucle d'affichage et son arrêtés quand l'onglet est caché, listes d'entités filtrées sur place. Les polices (Chakra Petch, Unbounded, licence SIL OFL) sont embarquées dans `fonts/` : le jeu ne charge rien depuis un autre site.
 
 ## Visuels
 
@@ -83,16 +86,19 @@ L'ancien format (`kevrift_cfg` et `kevrift_best`) est repris automatiquement une
 
 ```bash
 npm ci
-npm test            # types + unitaires + bot + construction + fumée (sources et dist) + plongée complète + commandes
+npm test            # types + unitaires + bot + construction + fumée (sources et dist) + plongée complète + commandes + menus + captures
 npm run bot -- --parties 50   # le bot joue 50 plongées libres et 50 gardées
 ```
 
-- `npm run unit` (vitest, 330+ tests) : génération des salles sur 40 graines, vagues et budgets, portails et progression des strates, combat (critiques, recul, combo, renvoi, bouclier, épines, dernier souffle, esquive, Nova), effet exact des 26 pouvoirs, tirage des cartes, phases et mort de l'Archonte, sauvegarde (migration, palmarès, carrière, données abîmées, stockage bloqué ou plein), déterminisme, règles d'architecture (simulation sans DOM, fichiers de moins de 400 lignes, tout en TypeScript sans `any`).
-- Empreinte (`tests/unit/empreinte.test.mjs`) : un rejeu à commandes scriptées, dont l'état complet est haché à chaque image, et les bilans du bot sur 40 plongées doivent rester identiques bit pour bit (`tests/unit/empreinte.json`). Toute réécriture sans changement de règles doit la garder ; un changement voulu des règles la régénère avec `EMPREINTE_ECRIRE=1 npx vitest run tests/unit/empreinte.test.mjs`.
+- `npm run unit` (vitest, 364 tests, tous écrits en TypeScript strict) : génération des salles sur 40 graines, vagues et budgets, portails et progression des strates, combat (critiques, recul, combo, renvoi, bouclier, épines, dernier souffle, esquive, Nova), effet exact des 26 pouvoirs, tirage des cartes, phases et mort de l'Archonte, sauvegarde (migration, palmarès, carrière, données abîmées, stockage bloqué ou plein), déterminisme, règles d'architecture (simulation sans DOM, fichiers de moins de 400 lignes, tout en TypeScript sans `any`, tests compris, aucune ressource venue d'un autre site).
+- Empreinte (`tests/unit/empreinte.test.ts`) : un rejeu à commandes scriptées, dont l'état complet est haché à chaque image, et les bilans du bot sur 40 plongées doivent rester identiques bit pour bit (`tests/unit/empreinte.json`). Toute réécriture sans changement de règles doit la garder ; un changement voulu des règles la régénère avec `EMPREINTE_ECRIRE=1 npx vitest run tests/unit/empreinte.test.ts`.
 - `npm run bot` : un bot joue de vraies plongées sur la simulation, sans navigateur et sans tricher (il esquive, frappe, tire, choisit ses pouvoirs, achète, prend les portails). Il vérifie des invariants à chaque image. En mode gardé (PV remis au maximum), il doit battre l'Archonte à chaque graine.
 - `npm run smoke` (et `smoke:dist` sur la version construite) : le jeu joue tout seul sur ordinateur, iPhone SE et Pixel 7 couché ; échoue sur toute erreur console, un bouton hors écran, une page qui déborde ou une chute d'images/s.
 - `npm run partie` : dans le navigateur, le héros bouge et frappe au clavier, l'onglet caché met en pause et arrête la boucle, puis une plongée assistée va jusqu'à l'écran de victoire en cliquant les vraies cartes ; record, palmarès, carrière, réglages, ancien format et sauvegarde abîmée vérifiés après rechargement.
 - `npm run commandes` : 80 vérifications dans le navigateur, au clavier et à la souris (menus, 4 directions, diagonale, chaque action, pause, pas de touche collée), à la manette simulée (navigation des menus, sticks et zone morte, chaque bouton, front montant, manette débranchée) et au tactile réel envoyé par le navigateur (joystick, chaque bouton, deux doigts à la fois, boutons d'au moins 44 px, ni défilement ni zoom).
+
+- `npm run menus` : 67 vérifications : menus au clavier (flèches, Entrée, Échap, retour à la pause depuis ses sous-menus), curseurs de volume au clavier et à la manette, cartes et marchand sans souris, touches relâchées quand la fenêtre perd le focus, pause posée après un passage de salle, aide au doigt, et le mode démo (départ seul, bot qui joue, rien de sauvegardé, retour au titre par touche, clic, toucher, manette ou onglet caché, sans rien déclencher d'autre).
+- `npm run captures` : 7 écrans (titre, aide, réglages, pause, cartes, marchand, fin) comparés image par image à `tests/captures/images/`, sur ordinateur et téléphone couché (@playwright/test, tolérance 0,2 %, sur `dist/` : `npm run build` avant). Après un changement visuel voulu : `npx playwright test --update-snapshots`, puis relire les images.
 
 Les tests de navigateur démarrent eux-mêmes Vite (ou servent `dist/` avec `SITE_DIR=dist`) sur un port libre entre 5200 et 5999.
 

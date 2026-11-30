@@ -13,5 +13,5 @@ export default defineConfig({
     name: 'copier-visuels',
     closeBundle() { cpSync('art', 'dist/art', { recursive: true }); },
   }],
-  test: { include: ['tests/unit/**/*.test.{ts,mjs}'], testTimeout: 180000, maxWorkers: 2, minWorkers: 1 },
+  test: { include: ['tests/unit/**/*.test.ts'], testTimeout: 180000, maxWorkers: 2, minWorkers: 1 },
 });

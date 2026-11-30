@@ -71,12 +71,13 @@ function showOv(id: string | null) {
   if (id) setTimeout(() => { const f = $(id).querySelector<HTMLElement>('.card,.btn.big,.btn'); if (f) f.focus({ preventScroll: true }); }, 60);
 }
 export function togglePause() {
+  // aide ou réglages ouverts (depuis le titre ou la pause) : Échap / B y reviennent d'abord,
+  // sans relancer la plongée dans le dos du joueur
+  if (['oHelp', 'oSet'].some(o => $(o).classList.contains('on'))) { showOv(view.ovBack); return; }
   if (game.state === 'play' && !etat.P.dead && !game.trans) {
     game.state = 'pause'; renderUps($('pUps')); showOv('oPause'); for (const k in keys) keys[k] = false; IN.mouse.l = IN.mouse.r = false;
   } else if (game.state === 'pause') {
     game.state = 'play'; showOv(null); view.lastT = performance.now();
-  } else if (['oHelp', 'oSet'].some(o => $(o).classList.contains('on'))) {
-    showOv(view.ovBack);
   }
 }
 function renderUps(el: HTMLElement) {
