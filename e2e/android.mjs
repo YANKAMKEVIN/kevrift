@@ -100,7 +100,8 @@ try {
   if (!check(lame, 'bouton LAME : coup de lame au doigt')) await diag('lame');
 
   const fps = await measureFps(page);
-  check(fps >= MIN_FPS, `cadence en plongée : ${fps.toFixed(0)} images/s (minimum ${MIN_FPS} sur l'émulateur)`);
+  const dpr = await page.evaluate(() => window.__kev.view.dpr);
+  check(fps >= MIN_FPS, `cadence en plongée : ${fps.toFixed(0)} images/s, résolution ×${dpr} (minimum ${MIN_FPS} sur l'émulateur)`);
 
   // Bouton retour en plongée : pause ; une deuxième fois : la plongée reprend.
   await retourVers(page, "retour en plongée : pause (l'appli ne se ferme pas)", fenetre, 'oPause');
