@@ -121,6 +121,19 @@ export function addToStats(s: Stats, run: Best, extra: RunExtra): Stats {
   };
 }
 
+/** Plusieurs onglets ouverts : reprend dans d le record, le palmarès et la carrière écrits entre-temps
+ * par un autre onglet (les réglages restent ceux de cet onglet). Sans cela, l'onglet qui finit une plongée
+ * effaçait celles terminées dans les autres. Renvoie true si quelque chose a été repris. */
+export function syncFrom(d: SaveData, store: Storage | null) {
+  if (!store) return false;
+  let text: string | null;
+  try { text = store.getItem(KEY); } catch { return false; }
+  const s = parse(text);
+  if (!s) return false; // absente, abîmée ou plus récente : on garde ce qu'on a
+  d.best = s.best; d.top = s.top; d.stats = s.stats;
+  return true;
+}
+
 /** Le stockage du navigateur, ou null s'il est bloqué (navigation privée, iframe…). */
 export function browserStore() {
   try { const s = window.localStorage; s.getItem(KEY); return s; } catch { return null; }
@@ -134,6 +147,7 @@ export const CFG = save.cfg;
 export function persist() { return write(browserStore(), save); }
 /** Enregistre une plongée (palmarès, carrière) ; renvoie true si elle bat le record. */
 export function recordRun(run: Best, extra: RunExtra = { kills: 0, deepest: 0 }) {
+  syncFrom(save, browserStore());
   const isBestRun = beats(save.best, run);
   if (isBestRun) save.best = { ...run };
   save.top = addToTop(save.top, run);

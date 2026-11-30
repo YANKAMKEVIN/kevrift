@@ -1,7 +1,7 @@
 /** Partie et salles : nouvelle partie, génération des salles, vagues, portails, progression, améliorations. Sans DOM. */
 import { BORDER, EDEF, H, PLAN, RAR, ROMAN, W, ZONES } from '../config.ts';
 import { UPS } from './ups.ts';
-import { R, clamp, pick, rint, rnd } from './math.ts';
+import { clamp, hyp, pick, R, rint, rnd } from './math.ts';
 import { etat, fx, game, makePlayer, makeStats, music, sfx } from './state.ts';
 import { banner, burst, ring, txt } from './effects.ts';
 import { heal } from './combat.ts';
@@ -40,7 +40,7 @@ function loadRoom(type: RoomType) {
       etat.room.walls.push(q, { x: W - q.x - q.w, y: q.y, w: q.w, h: q.h }, { x: q.x, y: H - q.y - q.h, w: q.w, h: q.h }, { x: W - q.x - q.w, y: H - q.y - q.h, w: q.w, h: q.h });
     }
     if (z >= 1) {
-      for (let i = 0; i < 2 + z; i++) { const p = freeSpot(40, 300); if (p && Math.hypot(p.x - W / 2, p.y - 460) > 120) etat.room.vents.push({ x: p.x, y: p.y, t: rnd(0, 3), r: 34 }); }
+      for (let i = 0; i < 2 + z; i++) { const p = freeSpot(40, 300); if (p && hyp(p.x - W / 2, p.y - 460) > 120) etat.room.vents.push({ x: p.x, y: p.y, t: rnd(0, 3), r: 34 }); }
     }
     planWaves();
   } else if (type === 'boss') {
@@ -65,7 +65,7 @@ export function solidAt(x: number, y: number, r: number) { for (const w of etat.
 export function freeSpot(r: number, minD: number, tries = 60) {
   for (let i = 0; i < tries; i++) {
     const x = rnd(BORDER + r + 10, W - BORDER - r - 10), y = rnd(BORDER + r + 10, H - BORDER - r - 10);
-    if (!solidAt(x, y, r) && Math.hypot(x - etat.P.x, y - etat.P.y) > minD) return { x, y };
+    if (!solidAt(x, y, r) && hyp(x - etat.P.x, y - etat.P.y) > minD) return { x, y };
   }
   return null;
 }

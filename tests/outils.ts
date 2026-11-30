@@ -4,6 +4,9 @@ import type { Browser, BrowserContextOptions, Page } from 'playwright';
 import type { FakePad } from './globals.d.ts';
 
 export const sleep = (ms: number) => new Promise(r => setTimeout(r, ms));
+/** Attend n images affichées par la page (le jeu lit la manette une fois par image) : un appui tenu
+ * pendant 2 images est vu au moins une fois, même sur une machine chargée, sans se répéter. */
+export const images = (page: Page, n = 2) => page.evaluate(n => new Promise<void>(r => { const f = () => (--n <= 0 ? r() : requestAnimationFrame(f)); requestAnimationFrame(f); }), n);
 
 /** Bilan : chaque vérification s'affiche, les échecs sont gardés pour le code de sortie. */
 export function bilan() {

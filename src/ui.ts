@@ -1,5 +1,5 @@
 /** Écrans : titre, aide, réglages, cartes de pouvoir, marchand, pause, fin de partie. */
-import { CFG, save, persist, recordRun } from './save.ts';
+import { CFG, KEY, browserStore, save, persist, recordRun, syncFrom } from './save.ts';
 import { $, fmtT, svgIcon } from './util.ts';
 import { AU } from './audio.ts';
 import { IN, etat, fx, game, keys, leaveRun, music } from './sim/state.ts';
@@ -110,6 +110,8 @@ function careerText(c: Stats) {
   return `${nf(c.runs)} plongée${c.runs > 1 ? 's' : ''} · ${nf(c.wins)} victoire${c.wins > 1 ? 's' : ''} · ${nf(c.kills)} ennemis vaincus · ${deep}`;
 }
 showBest();
+// une plongée finie dans un autre onglet : record et carrière à jour sur l'écran titre
+addEventListener('storage', e => { if (e.key === KEY && syncFrom(save, browserStore())) showBest(); });
 $('bPlay').onclick = () => { AU.init(); newRun(); };
 $('bAgain').onclick = () => { AU.init(); newRun(); };
 $('bMenu').onclick = () => { leaveRun(); showOv('oTitle'); };

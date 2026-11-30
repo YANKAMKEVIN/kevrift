@@ -1,6 +1,6 @@
 /** Combat : coups et tirs du héros, dégâts, ennemis et leur comportement. Sans DOM. */
 import { BORDER, EDEF, H, TAU, W } from '../config.ts';
-import { R, angDiff, clamp, lerp, rnd } from './math.ts';
+import { angDiff, clamp, hyp, lerp, R, rnd } from './math.ts';
 import { IN, etat, game, music, scheduleEnd, sfx } from './state.ts';
 import { freeSpot, rectHit, solidAt } from './rooms.ts';
 import { banner, burst, flare, flash, ring, shake, stop, txt } from './effects.ts';
@@ -26,7 +26,7 @@ export function hurtPlayer(dmg: number, sx: number, sy: number): boolean {
   sfx.play('hurt'); shake(12); stop(.09); flash('#ff2d55', .45);
   burst(etat.P.x, etat.P.y, '#ff4d6d', 18, 300, .5);
   txt(etat.P.x, etat.P.y - 20, '-' + dmg, '#ff5a7a', true);
-  if (etat.S.thorns) { ring(etat.P.x, etat.P.y, '#8fe9ff', 10, 110, .35, 6); for (const e of etat.enemies) if (Math.hypot(e.x - etat.P.x, e.y - etat.P.y) < 110 + e.r) hitEnemy(e, etat.S.thorns, e.x - etat.P.x, e.y - etat.P.y, { nochain: 1 }); }
+  if (etat.S.thorns) { ring(etat.P.x, etat.P.y, '#8fe9ff', 10, 110, .35, 6); for (const e of etat.enemies) if (hyp(e.x - etat.P.x, e.y - etat.P.y) < 110 + e.r) hitEnemy(e, etat.S.thorns, e.x - etat.P.x, e.y - etat.P.y, { nochain: 1 }); }
   if (etat.P.hp <= 0) {
     if (etat.S.lastBreath) {
       etat.S.lastBreath = 0; etat.P.hp = 50; etat.P.inv = 2; banner('DERNIER SOUFFLE', 'La Faille refuse de te prendre'); doNova(true); return true;
@@ -50,7 +50,7 @@ export function hitEnemy(e: Foe, dmg: number, kx: number, ky: number, o: HitOpts
   let v = dmg, c = false;
   if (!o.fixed) { const cr = critRoll(dmg); v = cr.v; c = cr.c; }
   e.hp -= v; game.dealt += v; e.flash = .1;
-  const kl = Math.hypot(kx, ky) || 1, kb = (o.kb || 160) * (e.type === 'brute' || e.type === 'boss' ? .2 : e.elite ? .4 : 1);
+  const kl = hyp(kx, ky) || 1, kb = (o.kb || 160) * (e.type === 'brute' || e.type === 'boss' ? .2 : e.elite ? .4 : 1);
   e.kx += kx / kl * kb; e.ky += ky / kl * kb;
   e.sq = .25;
   if (etat.S.frost && !o.nochain) e.slow = 2;
@@ -64,7 +64,7 @@ function chainZap(from: Foe, n: number, dmg: number) {
   let cur = from; const hit = new Set([from]); sfx.play('zap');
   for (let i = 0; i < n; i++) {
     let best = null, bd = 190;
-    for (const e of etat.enemies) { if (hit.has(e) || e.dead || e.spawnT > 0) continue; const d = Math.hypot(e.x - cur.x, e.y - cur.y); if (d < bd) { bd = d; best = e; } }
+    for (const e of etat.enemies) { if (hit.has(e) || e.dead || e.spawnT > 0) continue; const d = hyp(e.x - cur.x, e.y - cur.y); if (d < bd) { bd = d; best = e; } }
     if (!best) break;
     etat.bolts.push({ x1: cur.x, y1: cur.y, x2: best.x, y2: best.y, life: .18 });
     hit.add(best); hitEnemy(best, dmg, best.x - cur.x, best.y - cur.y, { nochain: 1, kb: 60, quiet: 1 }); cur = best;
@@ -80,9 +80,9 @@ export function killEnemy(e: Foe) {
   sfx.play('kill', big ? .7 : rnd(.9, 1.2)); stop(big ? .07 : .035); shake(big ? 7 : 3);
   if (e.type === 'boss') return;
   let n = EDEF[e.type].shards * (e.elite ? 5 : 1);
-  for (let i = 0; i < n; i++) etat.picks.push({ k: 'shard', x: e.x, y: e.y, vx: rnd(-140, 140), vy: rnd(-140, 140), t: 0 });
+  for (let i = 0; i < n; i++) etat.picks.push({ k: 'shard', x: e.x, y: e.y, vx: rnd(-140, 140), vy: rnd(-140, 140), t: 0, mag: 0, dead: false });
   const low = etat.P.hp < etat.S.maxHp * .35;
-  if (R.f() < (low ? .1 : .04) || e.elite) etat.picks.push({ k: 'heal', x: e.x, y: e.y, vx: rnd(-60, 60), vy: rnd(-60, 60), t: 0 });
+  if (R.f() < (low ? .1 : .04) || e.elite) etat.picks.push({ k: 'heal', x: e.x, y: e.y, vx: rnd(-60, 60), vy: rnd(-60, 60), t: 0, mag: 0, dead: false });
   if (etat.S.life) heal(etat.S.life);
   if (e.type === 'splitter') for (let i = 0; i < 2; i++) { const m = makeEnemy('mini', e.x + rnd(-8, 8), e.y + rnd(-8, 8)); m.kx = rnd(-200, 200); m.ky = rnd(-200, 200); m.spawnT = 0; etat.enemies.push(m); }
   if (e.type === 'bomber' && !e.exploded) explode(e.x, e.y, 70, 0, 35, e.col);
@@ -92,8 +92,8 @@ export function killEnemy(e: Foe) {
 export function explode(x: number, y: number, r: number, pd: number, ed: number, col: string, small?: boolean) {
   ring(x, y, col, 8, r, .35, 6); flare(x, y, col, r * 1.8, .3); burst(x, y, col, small ? 10 : 22, r * 4, .45);
   sfx.play('boom'); shake(small ? 4 : 9);
-  if (pd && Math.hypot(etat.P.x - x, etat.P.y - y) < r + etat.P.r) hurtPlayer(pd, x, y);
-  if (ed) for (const e of etat.enemies) if (!e.dead && Math.hypot(e.x - x, e.y - y) < r + e.r) hitEnemy(e, Math.round(ed), e.x - x, e.y - y, { nochain: 1, quiet: 1, fixed: 1, nova: .5 });
+  if (pd && hyp(etat.P.x - x, etat.P.y - y) < r + etat.P.r) hurtPlayer(pd, x, y);
+  if (ed) for (const e of etat.enemies) if (!e.dead && hyp(e.x - x, e.y - y) < r + e.r) hitEnemy(e, Math.round(ed), e.x - x, e.y - y, { nochain: 1, quiet: 1, fixed: 1, nova: .5 });
 }
 /** Direction de visée : souris, stick droit, sinon visée automatique. */
 export function aimDir(st: PadState|null) {
@@ -103,7 +103,7 @@ export function aimDir(st: PadState|null) {
   let best = null, bs = 1e9;
   for (const e of etat.enemies) {
     if (e.dead || e.spawnT > 0) continue;
-    const d = Math.hypot(e.x - etat.P.x, e.y - etat.P.y); if (d > 420) continue;
+    const d = hyp(e.x - etat.P.x, e.y - etat.P.y); if (d > 420) continue;
     const a = Math.atan2(e.y - etat.P.y, e.x - etat.P.x), off = Math.abs(angDiff(etat.P.face, a));
     const sc = d + off * 140; if (sc < bs) { bs = sc; best = a; }
   }
@@ -122,7 +122,7 @@ export function attack() {
   let hitAny = false;
   for (const e of etat.enemies) {
     if (e.dead || e.spawnT > 0) continue;
-    const dx = e.x - etat.P.x, dy = e.y - etat.P.y, d = Math.hypot(dx, dy);
+    const dx = e.x - etat.P.x, dy = e.y - etat.P.y, d = hyp(dx, dy);
     if (d - e.r > range) continue;
     if (d > e.r + 6 && Math.abs(angDiff(a, Math.atan2(dy, dx))) > arc / 2) continue;
     hitEnemy(e, dmg, dx, dy, { kb: heavy ? 380 : 190, nova: heavy ? 4 : 2.6 }); hitAny = true;
@@ -131,11 +131,11 @@ export function attack() {
   // renvoi des projectiles
   let refl = 0;
   for (const b of etat.bullets) {
-    const dx = b.x - etat.P.x, dy = b.y - etat.P.y, d = Math.hypot(dx, dy);
+    const dx = b.x - etat.P.x, dy = b.y - etat.P.y, d = hyp(dx, dy);
     if (d > range + 10 || Math.abs(angDiff(a, Math.atan2(dy, dx))) > arc / 2 + .2) continue;
     b.dead = true; refl++;
     const na = a + rnd(-.12, .12), sp = 560;
-    etat.projs.push({ x: b.x, y: b.y, vx: Math.cos(na) * sp, vy: Math.sin(na) * sp, dmg: Math.round((etat.S.shotDmg + etat.S.dmg) * (1 + etat.S.reflect)), pierce: 1 + etat.S.pierce, life: 1.2, r: 6, hit: new Set(), refl: 1 });
+    etat.projs.push({ x: b.x, y: b.y, vx: Math.cos(na) * sp, vy: Math.sin(na) * sp, dmg: Math.round((etat.S.shotDmg + etat.S.dmg) * (1 + etat.S.reflect)), pierce: 1 + etat.S.pierce, life: 1.2, r: 6, hit: new Set(), refl: 1, dead: false });
     burst(b.x, b.y, '#ffffff', 5, 200, .2);
   }
   if (refl) { sfx.play('reflect'); stop(.05); txt(etat.P.x, etat.P.y - 26, refl > 1 ? 'RENVOI ×' + refl : 'RENVOI', '#8fe9ff'); etat.P.nova = Math.min(100, etat.P.nova + 3 * refl * etat.S.novaRate); }
@@ -145,7 +145,7 @@ export function shoot() {
   const n = etat.S.shots, spread = .14;
   for (let i = 0; i < n; i++) {
     const a = etat.P.aim + (i - (n - 1) / 2) * spread, sp = 620;
-    etat.projs.push({ x: etat.P.x + Math.cos(a) * 14, y: etat.P.y + Math.sin(a) * 14, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, dmg: etat.S.shotDmg, pierce: etat.S.pierce, life: .9, r: 5, hit: new Set() });
+    etat.projs.push({ x: etat.P.x + Math.cos(a) * 14, y: etat.P.y + Math.sin(a) * 14, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, dmg: etat.S.shotDmg, pierce: etat.S.pierce, life: .9, r: 5, hit: new Set(), refl: 0, dead: false });
   }
   flare(etat.P.x + Math.cos(etat.P.aim) * 16, etat.P.y + Math.sin(etat.P.aim) * 16, '#8fe9ff', 26, .12);
   sfx.play('shot');
@@ -167,7 +167,7 @@ export function doNova(free?: boolean) {
   ring(etat.P.x, etat.P.y, '#ffffff', 10, 340, .6, 10); ring(etat.P.x, etat.P.y, '#8fe9ff', 10, 260, .5, 18); flare(etat.P.x, etat.P.y, '#8fe9ff', 300, .5);
   burst(etat.P.x, etat.P.y, '#8fe9ff', 50, 600, .8, 'shard');
   for (const b of etat.bullets) { b.dead = true; burst(b.x, b.y, '#ffffff', 2, 100, .2); }
-  for (const e of etat.enemies) { const d = Math.hypot(e.x - etat.P.x, e.y - etat.P.y); if (d < 300 + e.r) hitEnemy(e, Math.round(etat.S.dmg * 4 + 40), e.x - etat.P.x, e.y - etat.P.y, { kb: 600, nova: 0, nochain: 1 }); }
+  for (const e of etat.enemies) { const d = hyp(e.x - etat.P.x, e.y - etat.P.y); if (d < 300 + e.r) hitEnemy(e, Math.round(etat.S.dmg * 4 + 40), e.x - etat.P.x, e.y - etat.P.y, { kb: 600, nova: 0, nochain: 1 }); }
   if (etat.S.novaRunes) for (let i = 0; i < 8; i++) { const a = i / 8 * TAU; etat.zones.push({ k: 'rune', x: etat.P.x + Math.cos(a) * 110, y: etat.P.y + Math.sin(a) * 110, t: .5 + i * .06, r: 60, dmg: etat.S.dmg * 2.5 }); }
 }
 /* =========================================================
@@ -175,7 +175,7 @@ export function doNova(free?: boolean) {
    ========================================================= */
 export function makeEnemy(type: EnemyKind, x: number, y: number, elite?: boolean): Enemy {
   const d = EDEF[type], mul = (1 + etat.roomNum * .11) * (elite ? 4 : 1);
-  return { type, x, y, vx: 0, vy: 0, kx: 0, ky: 0, r: d.r * (elite ? 1.45 : 1), hp: d.hp * mul, maxHp: d.hp * mul, spd: d.spd, col: elite ? '#ffd45a' : d.col, dmg: d.dmg, elite, t: rnd(3), st: 'move', stT: 0, cd: rnd(1, 2.5), flash: 0, sq: 0, slow: 0, spawnT: 0, a: rnd(TAU), dead: false };
+  return { type, x, y, vx: 0, vy: 0, kx: 0, ky: 0, r: d.r * (elite ? 1.45 : 1), hp: d.hp * mul, maxHp: d.hp * mul, spd: d.spd, col: elite ? '#ffd45a' : d.col, dmg: d.dmg, elite, t: rnd(3), st: 'move', stT: 0, cd: rnd(1, 2.5), flash: 0, sq: 0, slow: 0, spawnT: 0, a: rnd(TAU), dead: false, orbCd: 0, burnCd: 0, ventCd: 0, exploded: false, fT: 0 };
 }
 export function spawnWave(list: WaveSlot[]) {
   list.forEach((s, i) => {
@@ -187,14 +187,33 @@ export function spawnWave(list: WaveSlot[]) {
 }
 /** Tir ennemi. (a : angle, sp : vitesse) */
 export function eShoot(x: number, y: number, a: number, sp: number, col = '#ff3d7f', r = 6, dmg = 12) {
-  etat.bullets.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r, col, dmg, life: 6 });
+  etat.bullets.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r, col, dmg, life: 6, dead: false });
 }
-/** Déplace un cercle en glissant sur les murs ; true s'il a touché un mur. */
+/** Déplace un cercle en glissant sur les murs ; true s'il a touché un mur.
+ * Chaque axe à son tour : un mur touché replace le cercle juste contre sa face. Si cette face est
+ * derrière le point de départ (le cercle a touché un coin, pas la face), il reste sur place sur cet axe.
+ * (Avant : il était replacé contre la face quand même, ce qui le faisait sauter de toute la hauteur du
+ * mur, et même traverser un mur voisin dans un passage étroit.) */
 export function moveCircle(o: { x: number; y: number; r: number }, dx: number, dy: number) {
-  o.x += dx; let hit = false;
-  for (const w of etat.room.walls) if (rectHit(o.x, o.y, o.r, w)) { o.x = dx > 0 ? w.x - o.r - .01 : w.x + w.w + o.r + .01; hit = true; }
-  o.y += dy;
-  for (const w of etat.room.walls) if (rectHit(o.x, o.y, o.r, w)) { o.y = dy > 0 ? w.y - o.r - .01 : w.y + w.h + o.r + .01; hit = true; }
+  // boucles indexées et valeurs en variables locales : aucun nombre « mis en boîte » par mur testé
+  const walls = etat.room.walls, r = o.r, x0 = o.x, y0 = o.y;
+  let x = x0 + dx, y = y0, hit = false;
+  for (let i = 0; i < walls.length; i++) {
+    const w = walls[i];
+    if (!rectHit(x, y, r, w)) continue;
+    const nx = dx > 0 ? w.x - r - .01 : w.x + w.w + r + .01;
+    x = (dx > 0 ? nx < x0 : nx > x0) && !rectHit(x0, y, r, w) ? x0 : nx;
+    hit = true;
+  }
+  o.x = x; y += dy;
+  for (let i = 0; i < walls.length; i++) {
+    const w = walls[i];
+    if (!rectHit(x, y, r, w)) continue;
+    const ny = dy > 0 ? w.y - r - .01 : w.y + w.h + r + .01;
+    y = (dy > 0 ? ny < y0 : ny > y0) && !rectHit(x, y0, r, w) ? y0 : ny;
+    hit = true;
+  }
+  o.y = y;
   // sécurité : rester dans l'arène
   o.x = clamp(o.x, BORDER + o.r, W - BORDER - o.r); o.y = clamp(o.y, BORDER + o.r, H - BORDER - o.r);
   return hit;
@@ -204,7 +223,7 @@ export function updEnemy(e: Enemy, dt: number) {
   e.t += dt; e.flash -= dt; e.sq = Math.max(0, e.sq - dt * 2); e.stT -= dt; e.cd -= dt;
   if (e.slow > 0) e.slow -= dt;
   const sl = e.slow > 0 ? .55 : 1;
-  const dx = etat.P.x - e.x, dy = etat.P.y - e.y, d = Math.hypot(dx, dy) || 1, ux = dx / d, uy = dy / d;
+  const dx = etat.P.x - e.x, dy = etat.P.y - e.y, d = hyp(dx, dy) || 1, ux = dx / d, uy = dy / d;
   let tx = 0, ty = 0; // vitesse voulue
   const sp = e.spd * sl;
   switch (e.type) {
@@ -272,10 +291,10 @@ export function updEnemy(e: Enemy, dt: number) {
   // séparation
   for (const o of etat.enemies) {
     if (o === e || o.dead || o.type === 'boss') continue;
-    const ox = e.x - o.x, oy = e.y - o.y, od = Math.hypot(ox, oy), m = e.r + o.r;
+    const ox = e.x - o.x, oy = e.y - o.y, od = hyp(ox, oy), m = e.r + o.r;
     if (od < m && od > 0) { const f = (m - od) / m * 160; e.vx += ox / od * f; e.vy += oy / od * f; }
   }
   if (e.st !== 'charge') moveCircle(e, (e.vx + e.kx) * dt, (e.vy + e.ky) * dt);
   e.kx *= Math.pow(.0008, dt); e.ky *= Math.pow(.0008, dt);
-  if (Math.hypot(etat.P.x - e.x, etat.P.y - e.y) < e.r + etat.P.r - 2) hurtPlayer(e.st === 'charge' ? e.dmg * 1.4 | 0 : e.dmg, e.x, e.y);
+  if (hyp(etat.P.x - e.x, etat.P.y - e.y) < e.r + etat.P.r - 2) hurtPlayer(e.st === 'charge' ? e.dmg * 1.4 | 0 : e.dmg, e.x, e.y);
 }

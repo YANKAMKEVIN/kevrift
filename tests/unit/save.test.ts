@@ -1,7 +1,7 @@
 import { test, describe } from 'vitest';
 import assert from 'node:assert/strict';
 import { KEY, LEGACY, SAVE_VERSION, defaults, parse, migrate, isValid, load, write, fromLegacy, beats } from '../../src/save.ts';
-import { TOP_N, v1ToV2, addToTop, addToStats, emptyStats, isStats, byRank } from '../../src/save.ts';
+import { TOP_N, v1ToV2, addToTop, addToStats, emptyStats, isStats, byRank, syncFrom } from '../../src/save.ts';
 import { memStore, brokenStore } from './helpers.ts';
 import type { Best } from '../../src/save.ts';
 
@@ -151,5 +151,35 @@ describe('sauvegarde v2', () => {
   test('stockage plein à l\'écriture : échec signalé, pas d\'exception', () => {
     const full = brokenStore({ getItem: () => null, setItem() { throw new DOMException('plein', 'QuotaExceededError'); }, removeItem() {} });
     assert.equal(write(full, defaults()), false);
+  });
+});
+
+describe('plusieurs onglets', () => {
+  test('syncFrom reprend record, palmarès et carrière écrits par un autre onglet, pas les réglages', () => {
+    const st = memStore();
+    const a = load(st), b = load(st); // deux onglets ouverts sur la même sauvegarde
+    b.cfg.mus = 10;
+    // l'onglet A finit une plongée
+    a.best = { ...best }; a.top = addToTop(a.top, best); a.stats = addToStats(a.stats, best, { kills: 40, deepest: 1 });
+    assert.ok(write(st, a));
+    // l'onglet B finit la sienne ensuite : il reprend d'abord celle de A
+    assert.equal(syncFrom(b, st), true);
+    const run2 = { score: 30, won: false, rooms: 3, time: 200 };
+    b.top = addToTop(b.top, run2); b.stats = addToStats(b.stats, run2, { kills: 12, deepest: 0 });
+    assert.ok(write(st, b));
+    const fin = load(st);
+    assert.equal(fin.stats.runs, 2);
+    assert.equal(fin.stats.kills, 52);
+    assert.equal(fin.top.length, 2);
+    assert.deepEqual(fin.best, best);
+    assert.equal(fin.cfg.mus, 10);
+  });
+  test('syncFrom ne reprend rien d\'une sauvegarde absente, abîmée ou d\'un stockage bloqué', () => {
+    const d = defaults(); d.stats.runs = 3;
+    assert.equal(syncFrom(d, memStore()), false);
+    assert.equal(syncFrom(d, memStore({ [KEY]: '{abîmé' })), false);
+    assert.equal(syncFrom(d, brokenStore()), false);
+    assert.equal(syncFrom(d, null), false);
+    assert.equal(d.stats.runs, 3);
   });
 });

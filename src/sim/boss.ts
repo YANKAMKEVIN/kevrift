@@ -1,6 +1,6 @@
 /** Le Gardien de la Faille : attaques et phases. Sans DOM. */
 import { BOSS_HP, H, TAU, W } from '../config.ts';
-import { R, angDiff, clamp, lerp, pick, rint, rnd } from './math.ts';
+import { angDiff, clamp, hyp, lerp, pick, R, rint, rnd } from './math.ts';
 import { etat, game, music, sfx } from './state.ts';
 import type { Boss, BossAtk, EnemyKind, WaveSlot } from './state.ts';
 import { banner, burst, flare, flash, ring, shake, stop } from './effects.ts';
@@ -9,7 +9,7 @@ import { eShoot, hurtPlayer, killEnemy, moveCircle, spawnWave } from './combat.t
 /** Le boss en cours (n'est appelé que pendant le combat de boss). */
 const bossEnt = (): Boss => etat.boss!;
 export function startBoss() {
-  etat.boss = { type: 'boss', x: W / 2, y: 170, vx: 0, vy: 0, kx: 0, ky: 0, r: 40, hp: BOSS_HP, maxHp: BOSS_HP, col: '#ffd45a', dmg: 20, flash: 0, sq: 0, slow: 0, spawnT: 0, t: 0, phase: 1, atk: null, atkT: 0, next: 3.2, last: '', invT: 3.2, a: 0, plates: 6, intro: 3.2, eye: 0, dead: false, deathT: 0, sub: 0, fire: 0, cn: 0, cst: 'rest', cstT: 0, ca: 0, ldir: 1 };
+  etat.boss = { type: 'boss', x: W / 2, y: 170, vx: 0, vy: 0, kx: 0, ky: 0, r: 40, hp: BOSS_HP, maxHp: BOSS_HP, col: '#ffd45a', dmg: 20, flash: 0, sq: 0, slow: 0, spawnT: 0, t: 0, phase: 1, atk: null, atkT: 0, next: 3.2, last: '', invT: 3.2, a: 0, plates: 6, intro: 3.2, eye: 0, dead: false, deathT: 0, sub: 0, fire: 0, cn: 0, cst: 'rest', cstT: 0, ca: 0, ldir: 1, orbCd: 0, burnCd: 0, ventCd: 0 };
   etat.enemies.push(etat.boss);
   banner('L\'ARCHONTE FRACTURÉ', 'Gardien du fond de la Faille', true);
   sfx.play('roar'); music.zone = 3; music.target = 2; shake(14);
@@ -98,13 +98,13 @@ export function updBoss(dt: number) {
   }
   moveCircle(b, (b.vx + b.kx) * dt, (b.vy + b.ky) * dt);
   b.kx *= .9; b.ky *= .9;
-  if (Math.hypot(etat.P.x - b.x, etat.P.y - b.y) < b.r + etat.P.r) hurtPlayer(b.atk === 'charge' ? 28 : 18, b.x, b.y);
+  if (hyp(etat.P.x - b.x, etat.P.y - b.y) < b.r + etat.P.r) hurtPlayer(b.atk === 'charge' ? 28 : 18, b.x, b.y);
 }
 function endAtk(rest: number) { const b = bossEnt(); b.atk = null; b.next = rest; }
 /** Distance d'un point à un segment. */
 function segDist(px: number, py: number, x1: number, y1: number, x2: number, y2: number) {
   const vx = x2 - x1, vy = y2 - y1, t = clamp(((px - x1) * vx + (py - y1) * vy) / (vx * vx + vy * vy), 0, 1);
-  return Math.hypot(px - x1 - vx * t, py - y1 - vy * t);
+  return hyp(px - x1 - vx * t, py - y1 - vy * t);
 }
 export function bossDeath() {
   const boss = bossEnt();

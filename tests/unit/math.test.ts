@@ -1,5 +1,5 @@
 import { describe, test, expect } from 'vitest';
-import { R, seed, mulberry32, rnd, rint, pick, clamp, lerp, angDiff, compact, count } from '../../src/sim/math.ts';
+import { R, seed, mulberry32, rnd, rint, pick, clamp, lerp, angDiff, compact, count, hyp } from '../../src/sim/math.ts';
 import { cappedDpr, MAX_DPR } from '../../src/render/view.ts';
 
 describe('hasard à graine', () => {
@@ -58,4 +58,17 @@ describe('densité de pixels', () => {
   test('plafonnée pour les téléphones', () => { expect(cappedDpr(3)).toBe(MAX_DPR); expect(cappedDpr(2.75)).toBe(2); });
   test('inchangée sous le plafond', () => { expect(cappedDpr(1)).toBe(1); expect(cappedDpr(1.5)).toBe(1.5); });
   test('valeur absente ou absurde : 1', () => { expect(cappedDpr(0)).toBe(1); expect(cappedDpr(NaN)).toBe(1); expect(cappedDpr(-2)).toBe(1); });
+});
+
+describe('hyp (longueur sans allocation)', () => {
+  test('identique au bit près à Math.hypot sur 200 000 couples (petits, grands, entiers, minuscules, négatifs)', () => {
+    const f = mulberry32(77);
+    const val = () => { const k = f(); return k < .3 ? (f() - .5) * 2000 : k < .5 ? (f() - .5) * 1e-3 : k < .7 ? Math.round((f() - .5) * 600) : k < .9 ? (f() - .5) * 1e8 : 0; };
+    let bad = 0;
+    for (let i = 0; i < 200000; i++) { const a = val(), b = val(); if (!Object.is(hyp(a, b), Math.hypot(a, b))) bad++; }
+    expect(bad).toBe(0);
+  });
+  test.each([[0, 0], [-0, 0], [3, 4], [-3, -4], [NaN, 1], [1, NaN], [Infinity, NaN], [-Infinity, 2], [1e308, 1e308], [5e-324, 0], [1e-310, 1e-310]])('cas limite hyp(%s, %s)', (a, b) => {
+    expect(Object.is(hyp(a, b), Math.hypot(a, b))).toBe(true);
+  });
 });

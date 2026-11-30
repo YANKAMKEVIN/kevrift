@@ -51,7 +51,7 @@ Les réglages (volume, secousses, lueur), ta meilleure partie, le palmarès de t
 
 ## Technique
 
-Version 1.3.0 (affichée sur l'écran titre). Le code est en **TypeScript strict** (`src/**/*.ts`, aucun `any`). `npm run build` produit la version regroupée et minifiée dans `dist/` (Vite) ; c'est elle que GitHub Pages publie, par le workflow `.github/workflows/pages.yml`, à chaque fusion dans `main`.
+Version 1.3.1 (affichée sur l'écran titre). Le code est en **TypeScript strict** (`src/**/*.ts`, aucun `any`). `npm run build` produit la version regroupée et minifiée dans `dist/` (Vite) ; c'est elle que GitHub Pages publie, par le workflow `.github/workflows/pages.yml`, à chaque fusion dans `main`.
 
 Le code est séparé en deux mondes :
 
@@ -66,8 +66,8 @@ Le code est séparé en deux mondes :
 | `src/sim/math.ts` | Hasard à graine, calculs, filtrage sur place (pas d'allocation par image). |
 | `src/sim/rooms.ts` | Plongée et salles : génération, vagues, portails, progression, cartes de pouvoir. |
 | `src/sim/combat.ts`, `boss.ts`, `effects.ts`, `ups.ts` | Combat, ennemis, Archonte et ses phases, effets, les 26 pouvoirs. |
-| `src/sim/update.ts` | Une image de jeu. |
-| `src/sim/bot.ts` | Bot qui joue des plongées entières (tests et `npm run bot`). |
+| `src/sim/update.ts`, `hero.ts` | Une image de jeu, en petites étapes (héros, vagues, ennemis, tirs, zones, ramassables, portails). |
+| `src/sim/bot.ts`, `botpath.ts` | Bot qui joue des plongées entières (tests, `npm run bot`, mode démo) et contourne les murs. |
 | `src/render/*.ts` | Toile et densité de pixels, sol, héros, ennemis, HUD, écran titre. |
 | `src/save.ts` | Sauvegarde versionnée. |
 | `src/demo.ts` | Mode démo de l'écran titre (le bot joue, rien n'est sauvegardé). |
@@ -75,7 +75,7 @@ Le code est séparé en deux mondes :
 
 Types : `npm run types` (`tsc` en mode strict, `noUnusedLocals`, `noImplicitReturns`…, aussi sur `tools/`, `tests/` et les fichiers de configuration). Les imports sont écrits en `.ts` et sans syntaxe propre à TypeScript à l'exécution : Node 22.18+ exécute la simulation telle quelle (`node tools/bot.ts`).
 `?graine=N` rend une plongée reproductible et `?turbo=N` l'accélère (utilisés par les tests). `?demo=N` règle le délai du mode démo en secondes (`?demo=0` le coupe ; il est coupé d'office avec `?graine`).
-Perf mobile : densité de pixels plafonnée à 2, boucle d'affichage et son arrêtés quand l'onglet est caché, listes d'entités filtrées sur place. Les polices (Chakra Petch, Unbounded, licence SIL OFL) sont embarquées dans `fonts/` : le jeu ne charge rien depuis un autre site.
+Perf mobile : densité de pixels plafonnée à 2, boucle d'affichage et son arrêtés quand l'onglet est caché, listes d'entités filtrées sur place, particules recyclées, objets de forme fixe et petites fonctions que le moteur JavaScript optimise vite : une image de simulation alloue ~4,4 Ko (21 Ko en 1.3.0), d'où moins de passages du ramasse-miettes et d'à-coups sur téléphone (`npm run alloc`, garde-fou à 10 Ko dans les tests). Les polices (Chakra Petch, Unbounded, licence SIL OFL) sont embarquées dans `fonts/` : le jeu ne charge rien depuis un autre site.
 
 ## Visuels
 
@@ -100,7 +100,7 @@ npm test            # types + unitaires + bot + construction + fumée (sources e
 npm run bot -- --parties 50   # le bot joue 50 plongées libres et 50 gardées
 ```
 
-- `npm run unit` (vitest, 364 tests, tous écrits en TypeScript strict) : génération des salles sur 40 graines, vagues et budgets, portails et progression des strates, combat (critiques, recul, combo, renvoi, bouclier, épines, dernier souffle, esquive, Nova), effet exact des 26 pouvoirs, tirage des cartes, phases et mort de l'Archonte, sauvegarde (migration, palmarès, carrière, données abîmées, stockage bloqué ou plein), déterminisme, règles d'architecture (simulation sans DOM, fichiers de moins de 400 lignes, tout en TypeScript sans `any`, tests compris, aucune ressource venue d'un autre site).
+- `npm run unit` (vitest, 440 tests, tous écrits en TypeScript strict) : génération des salles sur 40 graines, vagues et budgets, portails et progression des strates, combat (critiques, recul, combo, renvoi, bouclier, épines, dernier souffle, esquive, Nova), effet exact des 26 pouvoirs, tirage des cartes, phases et mort de l'Archonte, sauvegarde (migration, palmarès, carrière, données abîmées, stockage bloqué ou plein), déterminisme, glissement contre les murs (aucun saut, jamais dans un mur), chemin du bot, particules recyclées, mémoire allouée par image, règles d'architecture (simulation sans DOM, fichiers de moins de 400 lignes, tout en TypeScript sans `any`, tests compris, aucune ressource venue d'un autre site).
 - Empreinte (`tests/unit/empreinte.test.ts`) : un rejeu à commandes scriptées, dont l'état complet est haché à chaque image, et les bilans du bot sur 40 plongées doivent rester identiques bit pour bit (`tests/unit/empreinte.json`). Toute réécriture sans changement de règles doit la garder ; un changement voulu des règles la régénère avec `EMPREINTE_ECRIRE=1 npx vitest run tests/unit/empreinte.test.ts`.
 - `npm run bot` : un bot joue de vraies plongées sur la simulation, sans navigateur et sans tricher (il esquive, frappe, tire, choisit ses pouvoirs, achète, prend les portails). Il vérifie des invariants à chaque image. En mode gardé (PV remis au maximum), il doit battre l'Archonte à chaque graine.
 - `npm run smoke` (et `smoke:dist` sur la version construite) : le jeu joue tout seul sur ordinateur, iPhone SE et Pixel 7 couché ; échoue sur toute erreur console, un bouton hors écran, une page qui déborde ou une chute d'images/s.
@@ -111,5 +111,11 @@ npm run bot -- --parties 50   # le bot joue 50 plongées libres et 50 gardées
 - `npm run captures` : 7 écrans (titre, aide, réglages, pause, cartes, marchand, fin) comparés image par image à `tests/captures/images/`, sur ordinateur et téléphone couché (@playwright/test, tolérance 0,2 %, sur `dist/` : `npm run build` avant). Après un changement visuel voulu : `npx playwright test --update-snapshots`, puis relire les images.
 
 Les tests de navigateur démarrent eux-mêmes Vite (ou servent `dist/` avec `SITE_DIR=dist`) sur un port libre entre 5200 et 5999.
+
+## À décider par Kevin
+
+- **Difficulté** : le bot libre (sans aide) gagne environ 38 % de ses plongées (230 sur 600). Rien n'a été changé.
+- **Délai du mode démo** : 25 secondes sur l'écran titre (`DEMO_DELAY` dans `src/demo.ts`).
+- **Passages étroits** : certaines salles (motif « scatter » et « pillars ») laissent entre deux murs des fentes de 12 à 21 px, plus étroites que le héros (22 px) : elles ressemblent à des passages mais n'en sont pas. Avant la 1.3.1, le héros pouvait parfois les franchir d'un bond à travers le mur (bug corrigé) ; aujourd'hui il s'y arrête. Élargir ou supprimer ces fentes changerait le plan des salles : à toi de voir.
 
 La CI GitHub (`.github/workflows/tests.yml`) lance tout sur chaque PR et bloque en cas d'échec. GitHub Pages est publié par `.github/workflows/pages.yml` (source de Pages : « GitHub Actions »).

@@ -4,6 +4,10 @@ import { clamp, lerp } from '../sim/math.ts';
 import { etat, game } from '../sim/state.ts';
 import { ctx } from './canvas.ts';
 
+/* Dégradés et textes du HUD gardés d'une image à l'autre (refaits seulement quand leur valeur change). */
+let hpGrad: CanvasGradient | null = null, bossGrad: CanvasGradient | null = null;
+let hpKey = -1, hpText = '', labelKey = '', label = '';
+
 export function drawHUD() {
   const Z = ZONES[etat.room.z];
   // vie
@@ -11,12 +15,14 @@ export function drawHUD() {
   ctx.fillStyle = '#000000aa'; ctx.beginPath(); ctx.moveTo(hx - 6, hy - 6); ctx.lineTo(hx + hw + 14, hy - 6); ctx.lineTo(hx + hw + 4, hy + 42); ctx.lineTo(hx - 6, hy + 42); ctx.fill();
   ctx.fillStyle = '#2a0a12'; ctx.fillRect(hx, hy, hw, 14);
   const hpw = hw * clamp(etat.P.hp / etat.S.maxHp, 0, 1);
-  const hg = ctx.createLinearGradient(hx, 0, hx + hw, 0); hg.addColorStop(0, '#ff2d55'); hg.addColorStop(1, '#ff7a9a');
-  ctx.fillStyle = hg; ctx.fillRect(hx, hy, hpw, 14);
+  if (!hpGrad) { hpGrad = ctx.createLinearGradient(hx, 0, hx + hw, 0); hpGrad.addColorStop(0, '#ff2d55'); hpGrad.addColorStop(1, '#ff7a9a'); }
+  ctx.fillStyle = hpGrad; ctx.fillRect(hx, hy, hpw, 14);
   ctx.fillStyle = '#ffffff55'; ctx.fillRect(hx, hy, hpw, 3);
   ctx.strokeStyle = '#000'; ctx.lineWidth = 1; for (let i = 25; i < etat.S.maxHp; i += 25) { const x = hx + hw * i / etat.S.maxHp; ctx.beginPath(); ctx.moveTo(x, hy); ctx.lineTo(x, hy + 14); ctx.stroke(); }
   ctx.font = "700 12px 'Chakra Petch'"; ctx.textAlign = 'left'; ctx.fillStyle = '#fff';
-  ctx.fillText(Math.ceil(etat.P.hp) + ' / ' + etat.S.maxHp, hx + 6, hy + 11.5);
+  const hk = Math.ceil(etat.P.hp) * 4096 + etat.S.maxHp;
+  if (hk !== hpKey) { hpKey = hk; hpText = Math.ceil(etat.P.hp) + ' / ' + etat.S.maxHp; }
+  ctx.fillText(hpText, hx + 6, hy + 11.5);
   // nova
   const nr = etat.P.nova / 100;
   ctx.fillStyle = '#1a1a10'; ctx.fillRect(hx, hy + 20, hw * .7, 7);
@@ -47,7 +53,8 @@ export function drawHUD() {
   }
   // nom de la strate
   ctx.textAlign = 'center'; ctx.font = "700 11px 'Chakra Petch'"; ctx.fillStyle = Z.acc + 'aa';
-  const label = etat.room.type === 'boss' ? 'FOND DE LA FAILLE' : 'STRATE ' + ROMAN[etat.room.z] + ' · ' + Z.name;
+  const lk = etat.room.type === 'boss' ? 'boss' : Z.name;
+  if (lk !== labelKey) { labelKey = lk; label = etat.room.type === 'boss' ? 'FOND DE LA FAILLE' : 'STRATE ' + ROMAN[etat.room.z] + ' · ' + Z.name; }
   if (!etat.boss) ctx.fillText(label, W / 2, 24);
   // barre du boss
   if (etat.boss && !etat.boss.dead) {
@@ -55,8 +62,8 @@ export function drawHUD() {
     ctx.fillStyle = '#000000b0'; ctx.fillRect(bx - 4, by - 18, bw + 8, 30);
     ctx.font = "800 11px Unbounded,sans-serif"; ctx.fillStyle = '#ffd45a'; ctx.fillText('L\'ARCHONTE FRACTURÉ', W / 2, by - 5);
     ctx.fillStyle = '#2a0a12'; ctx.fillRect(bx, by, bw, 8);
-    const bg = ctx.createLinearGradient(bx, 0, bx + bw, 0); bg.addColorStop(0, '#c77dff'); bg.addColorStop(1, '#ffd45a');
-    ctx.fillStyle = bg; ctx.fillRect(bx, by, bw * Math.max(0, etat.boss.hp / etat.boss.maxHp), 8);
+    if (!bossGrad) { bossGrad = ctx.createLinearGradient(bx, 0, bx + bw, 0); bossGrad.addColorStop(0, '#c77dff'); bossGrad.addColorStop(1, '#ffd45a'); }
+    ctx.fillStyle = bossGrad; ctx.fillRect(bx, by, bw * Math.max(0, etat.boss.hp / etat.boss.maxHp), 8);
     ctx.fillStyle = '#000'; ctx.fillRect(bx + bw * .33, by, 2, 8); ctx.fillRect(bx + bw * .66, by, 2, 8);
   }
   // indice de portail
