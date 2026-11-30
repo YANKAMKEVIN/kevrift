@@ -1,7 +1,7 @@
 /** Toile principale, mise à l'échelle (densité de pixels plafonnée) et sprites de lueur mis en cache. */
 import { H, W } from '../config.ts';
 import { $ } from '../util.ts';
-import { cappedDpr, view } from './view.ts';
+import { cappedDpr, view, zoneSure } from './view.ts';
 
 export const stage = $('stage');
 export const cv: HTMLCanvasElement = $('cv');
@@ -10,7 +10,10 @@ export const ctx = (cv.getContext('2d') as CanvasRenderingContext2D);
 /* ---------- mise à l'échelle ---------- */
 export function resize() {
   view.dpr = cappedDpr(window.devicePixelRatio, view.cap);
-  view.scale = Math.min(innerWidth / W, innerHeight / H);
+  // La scène tient dans la zone sûre : le padding de <body> porte env(safe-area-inset-*) (style.css).
+  const b = getComputedStyle(document.body), px = (v: string) => parseFloat(v) || 0;
+  const z = zoneSure(innerWidth, innerHeight, { haut: px(b.paddingTop), droite: px(b.paddingRight), bas: px(b.paddingBottom), gauche: px(b.paddingLeft) });
+  view.scale = Math.min(z.largeur / W, z.hauteur / H);
   const cw = Math.floor(W * view.scale), ch = Math.floor(H * view.scale);
   stage.style.width = cw + 'px'; stage.style.height = ch + 'px';
   cv.style.width = cw + 'px'; cv.style.height = ch + 'px';

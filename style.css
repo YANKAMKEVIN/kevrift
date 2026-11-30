@@ -12,7 +12,8 @@
 :root{color-scheme:dark;--acc:#3ff3e0;--ink:#eafcff;--mute:#8fb4c0;--gold:#ffd45a;--pink:#ff4d8d;--vio:#c77dff}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#020507;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
-body{display:grid;place-items:center;font-family:'Chakra Petch',system-ui,sans-serif;color:var(--ink)}
+/* encoche, îlot et barre d'accueil : la scène tient dans la zone sûre (resize() lit ce padding) ; env() vaut 0 sur ordinateur */
+body{display:grid;place-items:center;box-sizing:border-box;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);font-family:'Chakra Petch',system-ui,sans-serif;color:var(--ink)}
 #stage{position:relative;overflow:hidden;box-shadow:0 0 80px #000}
 #cv{display:block;cursor:crosshair}
 .ov{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:.9em;text-align:center;padding:1.5em;background:radial-gradient(80% 90% at 50% 45%,#04121acc 0%,#020609f2 100%)}

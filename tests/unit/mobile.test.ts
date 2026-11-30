@@ -4,6 +4,7 @@ import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, 
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { actionRetour } from '../../src/native/retour.ts';
+import { zoneSure } from '../../src/render/view.ts';
 import { checkWww, jsRefs } from '../../mobile/www-check.mjs';
 
 const ROOT = new URL('../../', import.meta.url).pathname;
@@ -90,5 +91,17 @@ describe('appli Android', () => {
       const close = (xml.match(/<\/[^>]+>/g) || []).length;
       expect(open, f).toBe(close);
     }
+  });
+});
+
+describe("zone sûre de l'écran (encoche et barre d'accueil des iPhone)", () => {
+  it('retire les marges de chaque bord ; sans marges (ordinateur, Android), toute la fenêtre', () => {
+    expect(zoneSure(852, 393, { haut: 0, droite: 59, bas: 21, gauche: 59 })).toEqual({ largeur: 734, hauteur: 372 });
+    expect(zoneSure(915, 412, { haut: 0, droite: 0, bas: 0, gauche: 0 })).toEqual({ largeur: 915, hauteur: 412 });
+    expect(zoneSure(10, 10, { haut: 20, droite: 20, bas: 20, gauche: 20 })).toEqual({ largeur: 1, hauteur: 1 });
+  });
+  it("la page passe sous l'encoche (viewport-fit=cover) et la scène se range dans la zone sûre", () => {
+    expect(read('index.html')).toMatch(/viewport-fit=cover/);
+    expect(read('style.css')).toMatch(/padding:env\(safe-area-inset-top,0px\) env\(safe-area-inset-right,0px\) env\(safe-area-inset-bottom,0px\) env\(safe-area-inset-left,0px\)/);
   });
 });
