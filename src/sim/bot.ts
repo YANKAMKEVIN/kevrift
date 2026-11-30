@@ -8,7 +8,7 @@
  * Utilisé par les tests (tests/unit/bot.test.mjs) et par `npm run bot`.
  */
 import { BORDER, H, W } from '../config.ts';
-import { clamp, mulberry32, seed } from './math.ts';
+import { clamp, hyp, mulberry32, seed } from './math.ts';
 import { IN, T, etat, fx, game, keys, pressed } from './state.ts';
 import { newRun, openPortals, rollUps, takeUp } from './rooms.ts';
 import { heal } from './combat.ts';
@@ -55,7 +55,7 @@ export function createPilot(s: number): Pilot {
     step() {
       const want = think(brain, jig);
       // coincé contre un mur : on part sur le côté un moment
-      const moved = Math.hypot(etat.P.x - lastX, etat.P.y - lastY);
+      const moved = hyp(etat.P.x - lastX, etat.P.y - lastY);
       lastX = etat.P.x; lastY = etat.P.y;
       if (want && moved < .4) stuckT += BOT_DT; else stuckT = Math.max(0, stuckT - BOT_DT);
       if (stuckT > .5) { jig = brain() < .5 ? 1 : -1; stuckT = -.6; }
@@ -138,11 +138,11 @@ function think(brain: () => number, jig: number) {
   else if (!target && etat.picks.length) goal = etat.picks[0];
 
   if (goal && !target) {
-    const dx = goal.x - P.x, dy = goal.y - P.y, d = Math.hypot(dx, dy) || 1;
+    const dx = goal.x - P.x, dy = goal.y - P.y, d = hyp(dx, dy) || 1;
     gx = dx / d; gy = dy / d;
   } else if (target) {
     // se placer à portée de lame, sans entrer au contact
-    const dx = target.x - P.x, dy = target.y - P.y, d = Math.hypot(dx, dy) || 1;
+    const dx = target.x - P.x, dy = target.y - P.y, d = hyp(dx, dy) || 1;
     const ideal = target.r + Math.min(44, S.range * .7);
     const want = target.type === 'boss' ? target.r + 70 : ideal;
     const k = clamp((d - want) / 40, -1, 1);
@@ -159,7 +159,7 @@ function think(brain: () => number, jig: number) {
   for (const b of etat.bullets) {
     const dx = P.x - b.x, dy = P.y - b.y, v2 = b.vx * b.vx + b.vy * b.vy || 1;
     const t = clamp((dx * b.vx + dy * b.vy) / v2, 0, .7);
-    const cx = b.x + b.vx * t - P.x, cy = b.y + b.vy * t - P.y, cd = Math.hypot(cx, cy);
+    const cx = b.x + b.vx * t - P.x, cy = b.y + b.vy * t - P.y, cd = hyp(cx, cy);
     const reach = b.r + P.r + 10;
     if (cd < reach) {
       const w = (reach - cd) / reach / (t + .15);
@@ -170,7 +170,7 @@ function think(brain: () => number, jig: number) {
   }
   for (const e of etat.enemies) {
     if (e.dead || e.spawnT > 0) continue;
-    const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy) || 1;
+    const dx = P.x - e.x, dy = P.y - e.y, d = hyp(dx, dy) || 1;
     const close = e.r + P.r + (e.type === 'boss' ? 40 : 14);
     if (d < close) { rx += dx / d * 2; ry += dy / d * 2; }
     if (e.type === 'bomber' && e.st === 'fuse' && d < 120) { rx += dx / d * 3; ry += dy / d * 3; danger++; }
@@ -182,7 +182,7 @@ function think(brain: () => number, jig: number) {
     if (e.type === 'boss' && e.atk === 'charge') { rx += dx / d * 1.5; ry += dy / d * 1.5; }
   }
   for (const v of room.vents) {
-    const c = v.t % 3.2, dx = P.x - v.x, dy = P.y - v.y, d = Math.hypot(dx, dy) || 1;
+    const c = v.t % 3.2, dx = P.x - v.x, dy = P.y - v.y, d = hyp(dx, dy) || 1;
     if (c > 2.0 && c < 3.05 && d < v.r + P.r + 16) { rx += dx / d * 3; ry += dy / d * 3; }
   }
   if (etat.boss) for (const l of etat.lasers) {
@@ -191,24 +191,24 @@ function think(brain: () => number, jig: number) {
     if (along > 0 && Math.abs(off) < 60) { const sgn = off >= 0 ? 1 : -1; rx += -ay * sgn * 2.5; ry += ax * sgn * 2.5; if (l.warn <= 0 && Math.abs(off) < 30) danger++; }
   }
   for (const z of etat.zones) if (z.k === 'drop') {
-    const dx = P.x - z.x, dy = P.y - z.y, d = Math.hypot(dx, dy) || 1;
+    const dx = P.x - z.x, dy = P.y - z.y, d = hyp(dx, dy) || 1;
     if (d < z.r + P.r + 6) { rx += dx / d * 3; ry += dy / d * 3; }
   }
   // garder ses distances avec les bords de l'arène
   const m = BORDER + 30;
   if (P.x < m) rx += 1; if (P.x > W - m) rx -= 1; if (P.y < m) ry += 1; if (P.y > H - m) ry -= 1;
 
-  const rl = Math.hypot(rx, ry);
+  const rl = hyp(rx, ry);
   if (rl > .05) { gx = gx * .35 + rx / rl * Math.min(2, rl); gy = gy * .35 + ry / rl * Math.min(2, rl); }
-  if (jig) { const l = Math.hypot(gx, gy) || 1; const px = -gy / l * jig, py = gx / l * jig; gx = gx * .3 + px; gy = gy * .3 + py; }
+  if (jig) { const l = hyp(gx, gy) || 1; const px = -gy / l * jig, py = gx / l * jig; gx = gx * .3 + px; gy = gy * .3 + py; }
 
   // 3. réflexes : esquive au dernier moment, Nova quand ça chauffe
   if (danger && P.dashCh > 0 && brain() < .9) pressed.dash = 1;
-  const near = etat.enemies.filter(e => !e.dead && e.spawnT <= 0 && Math.hypot(e.x - P.x, e.y - P.y) < 260).length;
+  const near = etat.enemies.filter(e => !e.dead && e.spawnT <= 0 && hyp(e.x - P.x, e.y - P.y) < 260).length;
   if (P.nova >= 100 && (near >= 3 || etat.bullets.length > 12 || (etat.boss && !etat.boss.dead && etat.boss.intro <= 0))) pressed.nova = 1;
 
   // déplacement analogique, comme le joystick tactile
-  const gl = Math.hypot(gx, gy);
+  const gl = hyp(gx, gy);
   if (gl < .15) { T.x = T.y = 0; return false; }
   const k = Math.min(1, gl) / gl;
   T.x = gx * k; T.y = gy * k;
@@ -220,7 +220,7 @@ function nearestEnemy(): Foe | null {
   let best = null, bd = 1e9;
   for (const e of etat.enemies) {
     if (e.dead || e.spawnT > 0 || (e.type === 'boss' && e.deathT)) continue;
-    const d = Math.hypot(e.x - etat.P.x, e.y - etat.P.y) - e.r;
+    const d = hyp(e.x - etat.P.x, e.y - etat.P.y) - e.r;
     if (d < bd) { bd = d; best = e; }
   }
   return best;
