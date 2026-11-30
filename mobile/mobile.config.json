@@ -1,0 +1,10 @@
+{
+  "$comment": "Kit mobile : fond = l'illustration du titre (art/titre.webp), recadrée sur la Faille en fusion et l'Archonte ; premier plan = le héros de cristal (art/heros.webp). appId et nom : capacitor.config.json.",
+  "icon": {
+    "background": "art/titre.webp",
+    "backgroundCrop": { "left": 800, "top": 110, "width": 960, "height": 960 },
+    "foreground": "art/heros.webp",
+    "glow": "#6de8ff",
+    "color": "#020507"
+  }
+}

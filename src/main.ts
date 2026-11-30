@@ -15,6 +15,8 @@ import { togglePause } from './ui.ts';
 import { loadArt } from './art.ts';
 import { AU } from './audio.ts';
 import { configureDemo, demo, demoFrame, demoTick, stopDemo } from './demo.ts';
+import { initNatif } from './native/natif.ts';
+import { $ } from './util.ts';
 
 // ?graine=N : partie reproductible ; ?turbo=N : N images de jeu par image affichée (tests)
 const Q = new URLSearchParams(location.search);
@@ -47,8 +49,9 @@ function start() {
   running = true; view.lastT = performance.now();
   requestAnimationFrame(frame);
 }
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) {
+/** Arrière-plan : onglet caché, ou appli Android derrière (sa WebView ne prévient pas toujours par visibilitychange). */
+function veille(cachee: boolean) {
+  if (cachee) {
     if (demo.on) stopDemo(); // la démo s'arrête (et ne passe jamais par la pause)
     else if (game.state === 'play') { togglePause(); pauseLater = game.state === 'play' && !etat.P.dead; }
     // plus de musique ni de séquenceur en arrière-plan (sans condition : la démo qui s'arrête vient peut-être de relancer le son)
@@ -57,6 +60,13 @@ document.addEventListener('visibilitychange', () => {
     if (AU.ac && AU.ac.state === 'suspended') AU.ac.resume();
     start();
   }
+}
+document.addEventListener('visibilitychange', () => veille(document.hidden));
+// Appli Android : bouton retour comme Échap (src/native/retour.ts), mise en arrière-plan.
+initNatif({
+  etatRetour: () => ({ etat: game.state, sousMenu: ['oHelp', 'oSet'].some(o => $(o).classList.contains('on')), demo: demo.on }),
+  retour: a => { if (a === 'echap') togglePause(); else if (a === 'menu') $('bMenu').click(); },
+  veille,
 });
 /** Accès pour les tests de navigateur (tests/*.ts lisent window.__kev). */
 const hook = {
