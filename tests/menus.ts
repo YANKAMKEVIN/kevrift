@@ -89,6 +89,15 @@ try {
     const xb = await page.evaluate(() => window.__kev.P.x);
     await page.keyboard.up('KeyD');
     check(Math.abs(xb - xa) < 2, `fenêtre quittée en tenant D : le héros s'arrête (${(xb - xa).toFixed(1)} px)`);
+    // onglet caché pendant le passage d'une salle à l'autre : la pause tombe à l'arrivée dans la salle suivante
+    const hide = (h: boolean) => page.evaluate(h => { Object.defineProperty(document, 'hidden', { value: h, configurable: true }); document.dispatchEvent(new Event('visibilitychange')); }, h);
+    await page.evaluate(() => { const k = window.__kev; k.room.cleared = true; k.game.trans = { t: 0, type: 'combat', done: false }; });
+    await hide(true);
+    check(await page.evaluate(() => window.__kev.game.state === 'play' && window.__kev.pauseLater), 'onglet caché en plein passage de salle : pause notée pour plus tard');
+    await hide(false);
+    check(await until(page, () => window.__kev.game.state === 'pause' && !window.__kev.game.trans, 5000), 'à l\'arrivée dans la salle suivante : pause, le joueur ne reprend pas en pleine vague');
+    await page.click('#bResume');
+    await page.evaluate(() => { const k = window.__kev; k.room.waveT = 1e9; k.enemies.length = 0; k.spawners.length = 0; k.bullets.length = 0; });
     // cartes de pouvoir au clavier
     await page.evaluate(() => { window.__kev.room.cleared = true; });
     check(await until(page, () => document.getElementById('oChoice')!.classList.contains('on'), 4000), 'salle purifiée : les cartes de pouvoir s\'affichent');

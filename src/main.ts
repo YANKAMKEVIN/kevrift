@@ -28,12 +28,14 @@ for (const f of ["500 12px 'Chakra Petch'", "700 12px 'Chakra Petch'", '900 15px
 addEventListener('resize', resize);
 resize();
 
-let running = false;
+let running = false, pauseLater = false;
 function frame(now: number) {
   if (document.hidden) { running = false; return; } // onglet caché : plus aucune image (batterie)
   const dt = Math.min(.033, (now - view.lastT) / 1000); view.lastT = now;
   const st = pollPad(dt);
   game.t += dt;
+  // onglet caché pendant un passage de salle (pause alors impossible) : la pause tombe dès la salle suivante
+  if (pauseLater && game.state === 'play' && !game.trans) { pauseLater = false; if (!etat.P.dead) togglePause(); }
   if (game.state === 'play') for (let i = 0; i < TURBO && game.state === 'play'; i++) { demoFrame(); update(dt, st); }
   else if (game.state === 'title') updTitle(dt);
   demoTick(dt);
@@ -48,14 +50,15 @@ function start() {
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     if (demo.on) stopDemo(); // la démo s'arrête (et ne passe jamais par la pause)
-    else if (game.state === 'play') togglePause();
-    if (AU.ac && AU.ac.state === 'running') AU.ac.suspend(); // plus de musique ni de séquenceur en arrière-plan
+    else if (game.state === 'play') { togglePause(); pauseLater = game.state === 'play' && !etat.P.dead; }
+    // plus de musique ni de séquenceur en arrière-plan (sans condition : la démo qui s'arrête vient peut-être de relancer le son)
+    if (AU.ac) AU.ac.suspend();
   } else {
     if (AU.ac && AU.ac.state === 'suspended') AU.ac.resume();
     start();
   }
 });
-/** Accès pour les tests de navigateur (tests/*.mjs lisent window.__kev). */
+/** Accès pour les tests de navigateur (tests/*.ts lisent window.__kev). */
 const hook = {
   game, seed, hitEnemy, hurtPlayer, newRun, advance, takeUp, UPS,
   /** Nombre de visuels peints chargés (undefined tant que le chargement n'est pas fini). */ art: undefined as number | undefined,
@@ -63,7 +66,7 @@ const hook = {
   get boss() { return etat.boss; }, get portals() { return etat.portals; },
   get projs() { return etat.projs; }, get bullets() { return etat.bullets; }, get spawners() { return etat.spawners; }, get slashes() { return etat.slashes; }, IN, T,
   set roomNum(v: number) { etat.roomNum = v; }, set stageIdx(v: number) { etat.stageIdx = v; }, set roomInStage(v: number) { etat.roomInStage = v; },
-  get running() { return running; },
+  get running() { return running; }, get pauseLater() { return pauseLater; },
   /** Mode démo de l'écran titre. */ demo,
 };
 declare global { interface Window { __kev: typeof hook } }
