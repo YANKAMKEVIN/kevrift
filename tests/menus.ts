@@ -8,7 +8,7 @@
 import { chromium, devices } from 'playwright';
 import type { Page } from 'playwright';
 import { startServer } from './serveur.ts';
-import { bilan, fakePadInit, focused, open, overlay, sleep, until } from './outils.ts';
+import { bilan, fakePadInit, focused, images, open, overlay, sleep, until } from './outils.ts';
 
 const server = await startServer();
 const BASE = `${server.base}index.html`;
@@ -127,7 +127,7 @@ try {
   console.log('▶ réglages à la manette, aide au doigt');
   {
     const { ctx, page, errors } = await open(browser, `${BASE}?graine=4`, { viewport: { width: 1280, height: 720 } }, fakePadInit);
-    const btn = async (i: number) => { await page.evaluate(i => window.__pad.btn(i, true), i); await sleep(90); await page.evaluate(i => window.__pad.btn(i, false), i); await sleep(90); };
+    const btn = async (i: number) => { await page.evaluate(i => window.__pad.btn(i, true), i); await images(page); await page.evaluate(i => window.__pad.btn(i, false), i); await images(page); };
     await page.click('#bSetT');
     await until(page, () => document.activeElement?.id === 'bSetBack'); // focus automatique de l'écran, puis le curseur
     await page.focus('#vSfx');

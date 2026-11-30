@@ -18,16 +18,16 @@ interface FoeBase {
   /** Apparition en cours (secondes) : intouchable tant que > 0. */ spawnT: number;
   t: number; a: number; dead: boolean;
   elite?: boolean;
-  /** Délais propres aux dégâts répétés : lames orbitales, feu, évents. */
-  orbCd?: number; burnCd?: number; ventCd?: number;
+  /** Délais propres aux dégâts répétés : lames orbitales, feu, évents (0 à la création). */
+  orbCd: number; burnCd: number; ventCd: number;
 }
 /** Un ennemi ordinaire. st = état de son comportement (move, aim, fuse, wind, charge, stun, fade, appear, fire). */
 export interface Enemy extends FoeBase {
   type: EnemyKind;
   spd: number;
   st: string; stT: number; cd: number;
-  /** Kamikaze déjà explosé (pas de seconde explosion à sa mort). */ exploded?: boolean;
-  /** Sentinelle : délai entre deux salves. */ fT?: number;
+  /** Kamikaze déjà explosé (pas de seconde explosion à sa mort). */ exploded: boolean;
+  /** Sentinelle : délai entre deux salves. */ fT: number;
 }
 /** L'Archonte Fracturé. */
 export interface Boss extends FoeBase {
@@ -43,23 +43,28 @@ export interface Boss extends FoeBase {
 export type Foe = Enemy | Boss;
 
 /** Tir ennemi. */
-export interface Bullet { x: number; y: number; vx: number; vy: number; r: number; col: string; dmg: number; life: number; dead?: boolean }
+export interface Bullet { x: number; y: number; vx: number; vy: number; r: number; col: string; dmg: number; life: number; dead: boolean }
 /** Rune ou projectile renvoyé par le héros. */
-export interface Proj { x: number; y: number; vx: number; vy: number; dmg: number; pierce: number; life: number; r: number; hit: Set<Foe>; refl?: number; dead?: boolean }
+export interface Proj { x: number; y: number; vx: number; vy: number; dmg: number; pierce: number; life: number; r: number; hit: Set<Foe>; /** Projectile renvoyé (1) ou rune du héros (0). */ refl: number; dead: boolean }
 
-/** Particules (données seulement, dessinées par render/hero.ts). */
-export interface Spark { k: 'spark' | 'shard'; x: number; y: number; vx: number; vy: number; life: number; max: number; col: string; rot: number; vr: number; sz: number }
-export interface RingFx { k: 'ring'; x: number; y: number; r0: number; r1: number; life: number; max: number; col: string; w: number }
-export interface GlowFx { k: 'glow'; x: number; y: number; r: number; life: number; max: number; col: string }
-export interface Ghost { k: 'ghost'; x: number; y: number; a: number; life: number; max: number }
-/** Point lumineux (traînée de rune, flammèche) : vitesse facultative, sans rotation. */
-export interface Dot { k: 'dot'; x: number; y: number; vx?: number; vy?: number; rot?: number; vr?: number; life: number; max: number; col: string; sz: number }
-export type Particle = Spark | RingFx | GlowFx | Ghost | Dot;
+/** Particule (données seulement, dessinées par render/hero.ts). Une seule forme pour toutes les sortes,
+ * tous les champs toujours présents (0 ou '' quand la sorte ne s'en sert pas) : la boucle d'effets reste
+ * monomorphe (pas de nombre « mis en boîte » à chaque écriture) et les particules mortes sont recyclées
+ * (src/sim/effects.ts). k : étincelle, éclat, onde, halo, fantôme d'esquive, point lumineux. */
+export interface Particle {
+  k: 'spark' | 'shard' | 'ring' | 'glow' | 'ghost' | 'dot';
+  x: number; y: number; vx: number; vy: number; life: number; max: number; col: string;
+  /** Éclat : rotation et vitesse de rotation. */ rot: number; vr: number;
+  /** Étincelle, éclat, point : taille. */ sz: number;
+  /** Onde : rayons de départ et d'arrivée, épaisseur. */ r0: number; r1: number; w: number;
+  /** Halo : rayon. */ r: number;
+  /** Fantôme : orientation. */ a: number;
+}
 
 /** Nombre flottant (dégâts, soins, annonces). */
 export interface FloatText { x: number; y: number; s: string; col: string; t: number; big: boolean }
 /** Éclat ou cœur à ramasser. */
-export interface Pick { k: 'shard' | 'heal'; x: number; y: number; vx: number; vy: number; t: number; mag?: number; dead?: boolean }
+export interface Pick { k: 'shard' | 'heal'; x: number; y: number; vx: number; vy: number; t: number; /** Attiré vers le héros (1). */ mag: number; dead: boolean }
 /** Ennemi sur le point d'apparaître. */
 export interface Spawner { x: number; y: number; type: EnemyKind; elite?: boolean; t: number; max: number; done?: boolean }
 /** Traînée de feu (Sillage Ardent). */
