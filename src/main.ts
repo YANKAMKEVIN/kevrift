@@ -4,6 +4,7 @@ import { drawFloor } from './render/floor.ts';
 import { render } from './render/world.ts';
 import { updTitle } from './render/title.ts';
 import { view } from './render/view.ts';
+import { quality, trackFrame } from './render/quality.ts';
 import { clamp, seed } from './sim/math.ts';
 import { hitEnemy, hurtPlayer } from './sim/combat.ts';
 import { pollPad } from './input.ts';
@@ -15,6 +16,8 @@ import { togglePause } from './ui.ts';
 import { loadArt } from './art.ts';
 import { AU } from './audio.ts';
 import { configureDemo, demo, demoFrame, demoTick, stopDemo } from './demo.ts';
+import { initNatif, isNative } from './native/natif.ts';
+import { $ } from './util.ts';
 
 // ?graine=N : partie reproductible ; ?turbo=N : N images de jeu par image affichée (tests)
 const Q = new URLSearchParams(location.search);
@@ -31,7 +34,9 @@ resize();
 let running = false, pauseLater = false;
 function frame(now: number) {
   if (document.hidden) { running = false; return; } // onglet caché : plus aucune image (batterie)
-  const dt = Math.min(.033, (now - view.lastT) / 1000); view.lastT = now;
+  const dt = Math.min(.033, (now - view.lastT) / 1000);
+  const cap = trackFrame(now - view.lastT, view.cap); view.lastT = now;
+  if (cap !== null) { view.cap = cap; resize(); }
   const st = pollPad(dt);
   game.t += dt;
   // onglet caché pendant un passage de salle (pause alors impossible) : la pause tombe dès la salle suivante
@@ -47,8 +52,9 @@ function start() {
   running = true; view.lastT = performance.now();
   requestAnimationFrame(frame);
 }
-document.addEventListener('visibilitychange', () => {
-  if (document.hidden) {
+/** Arrière-plan : onglet caché, ou appli Android derrière (sa WebView ne prévient pas toujours par visibilitychange). */
+function veille(cachee: boolean) {
+  if (cachee) {
     if (demo.on) stopDemo(); // la démo s'arrête (et ne passe jamais par la pause)
     else if (game.state === 'play') { togglePause(); pauseLater = game.state === 'play' && !etat.P.dead; }
     // plus de musique ni de séquenceur en arrière-plan (sans condition : la démo qui s'arrête vient peut-être de relancer le son)
@@ -57,6 +63,15 @@ document.addEventListener('visibilitychange', () => {
     if (AU.ac && AU.ac.state === 'suspended') AU.ac.resume();
     start();
   }
+}
+document.addEventListener('visibilitychange', () => veille(document.hidden));
+// Appli Android : bouton retour comme Échap (src/native/retour.ts), mise en arrière-plan.
+// Appli Android : résolution adaptée au téléphone si les images arrivent trop lentement.
+quality.auto = isNative();
+initNatif({
+  etatRetour: () => ({ etat: game.state, sousMenu: ['oHelp', 'oSet'].some(o => $(o).classList.contains('on')), demo: demo.on }),
+  retour: a => { if (a === 'echap') togglePause(); else if (a === 'menu') $('bMenu').click(); },
+  veille,
 });
 /** Accès pour les tests de navigateur (tests/*.ts lisent window.__kev). */
 const hook = {
@@ -68,6 +83,7 @@ const hook = {
   set roomNum(v: number) { etat.roomNum = v; }, set stageIdx(v: number) { etat.stageIdx = v; }, set roomInStage(v: number) { etat.roomInStage = v; },
   get running() { return running; }, get pauseLater() { return pauseLater; },
   /** Mode démo de l'écran titre. */ demo,
+  /** Affichage (densité de pixels, échelle). */ view,
 };
 declare global { interface Window { __kev: typeof hook } }
 window.__kev = hook;

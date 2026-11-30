@@ -9,7 +9,7 @@ export const ctx = (cv.getContext('2d') as CanvasRenderingContext2D);
 
 /* ---------- mise à l'échelle ---------- */
 export function resize() {
-  view.dpr = cappedDpr(window.devicePixelRatio);
+  view.dpr = cappedDpr(window.devicePixelRatio, view.cap);
   view.scale = Math.min(innerWidth / W, innerHeight / H);
   const cw = Math.floor(W * view.scale), ch = Math.floor(H * view.scale);
   stage.style.width = cw + 'px'; stage.style.height = ch + 'px';
