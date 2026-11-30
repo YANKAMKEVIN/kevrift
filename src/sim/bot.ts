@@ -51,6 +51,9 @@ export interface Pilot {
 export function createPilot(s: number): Pilot {
   const brain = mulberry32(s ^ 0x5eed);
   let stuckT = 0, lastX = etat.P.x, lastY = etat.P.y, jig = 0;
+  // bilan sur une seconde : coincé dans un coin entre deux murs, le héros tremble (il bouge à chaque image)
+  // sans avancer ; le test image par image ne le voyait pas et le bot restait là jusqu'à la fin du temps
+  let winT = 0, winX = etat.P.x, winY = etat.P.y;
   return {
     step() {
       const want = think(brain, jig);
@@ -58,6 +61,10 @@ export function createPilot(s: number): Pilot {
       const moved = hyp(etat.P.x - lastX, etat.P.y - lastY);
       lastX = etat.P.x; lastY = etat.P.y;
       if (want && moved < .4) stuckT += BOT_DT; else stuckT = Math.max(0, stuckT - BOT_DT);
+      if ((winT += BOT_DT) >= 1) {
+        if (want && !jig && hyp(etat.P.x - winX, etat.P.y - winY) < 6) stuckT = 1;
+        winT = 0; winX = etat.P.x; winY = etat.P.y;
+      }
       if (stuckT > .5) { jig = brain() < .5 ? 1 : -1; stuckT = -.6; }
       if (stuckT >= 0 && jig && brain() < .01) jig = 0;
     },
