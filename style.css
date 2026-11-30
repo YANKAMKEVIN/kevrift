@@ -4,6 +4,11 @@
    PICTURE: l'arène elle-même, plein cadre, lumière vive sur fond profond
    COLOUR and TYPE: abysse sombre, cyan cristal, rose braise, or du néant ; Unbounded + Chakra Petch
    LAYOUT: jeu 16:9 centré, HUD peint dans la scène, menus en surimpression */
+/* polices embarquées (fonts/, licence SIL OFL) : le jeu marche hors ligne et s'affiche pareil partout */
+@font-face{font-family:'Chakra Petch';font-weight:500;font-display:swap;src:url(fonts/chakra-petch-latin-500-normal.woff2) format('woff2')}
+@font-face{font-family:'Chakra Petch';font-weight:700;font-display:swap;src:url(fonts/chakra-petch-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:Unbounded;font-weight:700;font-display:swap;src:url(fonts/unbounded-latin-700-normal.woff2) format('woff2')}
+@font-face{font-family:Unbounded;font-weight:900;font-display:swap;src:url(fonts/unbounded-latin-900-normal.woff2) format('woff2')}
 :root{color-scheme:dark;--acc:#3ff3e0;--ink:#eafcff;--mute:#8fb4c0;--gold:#ffd45a;--pink:#ff4d8d;--vio:#c77dff}
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:#020507;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}

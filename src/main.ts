@@ -21,6 +21,8 @@ if (Q.has('graine')) seed(+(Q.get('graine') || 0));
 const TURBO = clamp(Math.floor(+(Q.get('turbo') || 1)) || 1, 1, 20);
 // visuels peints : le sol de la salle en cours est redessiné dès qu'ils arrivent
 loadArt().then(n => { if (etat.room) drawFloor(); hook.art = n; });
+// polices embarquées : le canevas (HUD, portails) ne les demande pas lui-même, on les charge tout de suite
+for (const f of ["500 12px 'Chakra Petch'", "700 12px 'Chakra Petch'", '900 15px Unbounded']) document.fonts?.load(f).catch(() => {});
 addEventListener('resize', resize);
 resize();
 
