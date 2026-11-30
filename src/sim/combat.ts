@@ -189,14 +189,30 @@ export function spawnWave(list: WaveSlot[]) {
 export function eShoot(x: number, y: number, a: number, sp: number, col = '#ff3d7f', r = 6, dmg = 12) {
   etat.bullets.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, r, col, dmg, life: 6, dead: false });
 }
-/** Déplace un cercle en glissant sur les murs ; true s'il a touché un mur. */
+/** Déplace un cercle en glissant sur les murs ; true s'il a touché un mur.
+ * Chaque axe à son tour : un mur touché replace le cercle juste contre sa face. Si cette face est
+ * derrière le point de départ (le cercle a touché un coin, pas la face), il reste sur place sur cet axe.
+ * (Avant : il était replacé contre la face quand même, ce qui le faisait sauter de toute la hauteur du
+ * mur, et même traverser un mur voisin dans un passage étroit.) */
 export function moveCircle(o: { x: number; y: number; r: number }, dx: number, dy: number) {
   // boucles indexées et valeurs en variables locales : aucun nombre « mis en boîte » par mur testé
-  const walls = etat.room.walls, r = o.r;
-  let x = o.x + dx, y = o.y, hit = false;
-  for (let i = 0; i < walls.length; i++) { const w = walls[i]; if (rectHit(x, y, r, w)) { x = dx > 0 ? w.x - r - .01 : w.x + w.w + r + .01; hit = true; } }
+  const walls = etat.room.walls, r = o.r, x0 = o.x, y0 = o.y;
+  let x = x0 + dx, y = y0, hit = false;
+  for (let i = 0; i < walls.length; i++) {
+    const w = walls[i];
+    if (!rectHit(x, y, r, w)) continue;
+    const nx = dx > 0 ? w.x - r - .01 : w.x + w.w + r + .01;
+    x = (dx > 0 ? nx < x0 : nx > x0) && !rectHit(x0, y, r, w) ? x0 : nx;
+    hit = true;
+  }
   o.x = x; y += dy;
-  for (let i = 0; i < walls.length; i++) { const w = walls[i]; if (rectHit(x, y, r, w)) { y = dy > 0 ? w.y - r - .01 : w.y + w.h + r + .01; hit = true; } }
+  for (let i = 0; i < walls.length; i++) {
+    const w = walls[i];
+    if (!rectHit(x, y, r, w)) continue;
+    const ny = dy > 0 ? w.y - r - .01 : w.y + w.h + r + .01;
+    y = (dy > 0 ? ny < y0 : ny > y0) && !rectHit(x, y0, r, w) ? y0 : ny;
+    hit = true;
+  }
   o.y = y;
   // sécurité : rester dans l'arène
   o.x = clamp(o.x, BORDER + o.r, W - BORDER - o.r); o.y = clamp(o.y, BORDER + o.r, H - BORDER - o.r);
