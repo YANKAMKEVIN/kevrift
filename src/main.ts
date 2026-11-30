@@ -57,7 +57,7 @@ document.addEventListener('visibilitychange', () => {
 });
 /** Accès pour les tests de navigateur (tests/*.mjs lisent window.__kev). */
 const hook = {
-  game, hitEnemy, hurtPlayer, newRun, advance, takeUp, UPS,
+  game, seed, hitEnemy, hurtPlayer, newRun, advance, takeUp, UPS,
   /** Nombre de visuels peints chargés (undefined tant que le chargement n'est pas fini). */ art: undefined as number | undefined,
   get P() { return etat.P; }, get S() { return etat.S; }, get enemies() { return etat.enemies; }, get room() { return etat.room; },
   get boss() { return etat.boss; }, get portals() { return etat.portals; },
