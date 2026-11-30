@@ -24,6 +24,12 @@ describe('bot : plongées complètes', () => {
     expect(r.ended).toBe(true);
     expect(r.rooms).toBeGreaterThanOrEqual(3);
   });
+  // graines où l'ancien bot restait coincé (coin entre deux murs, cible derrière un mur, passage étroit)
+  test.each([56, 84, 104, 156, 159])('graine %i, libre : ne reste plus coincé derrière un mur', s => {
+    const r = playRun({ seed: s });
+    expect(r.errors).toEqual([]);
+    expect(r.ended).toBe(true);
+  });
   test('le bot libre gagne parfois : le jeu est battable', () => {
     const wins = [4, 6, 9].map(s => playRun({ seed: s }).won).filter(Boolean).length;
     expect(wins).toBeGreaterThanOrEqual(1);

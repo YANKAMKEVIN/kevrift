@@ -12,6 +12,7 @@ import { clamp, hyp, mulberry32, seed } from './math.ts';
 import { IN, T, etat, fx, game, keys, pressed } from './state.ts';
 import { newRun, openPortals, rollUps, takeUp } from './rooms.ts';
 import { heal } from './combat.ts';
+import { clearLine, pathDir, way } from './botpath.ts';
 import { update } from './update.ts';
 import { UPS } from './ups.ts';
 import type { Foe, Pick, Portal, RoomObj } from './state.ts';
@@ -147,18 +148,24 @@ function think(brain: () => number, jig: number) {
   if (goal && !target) {
     const dx = goal.x - P.x, dy = goal.y - P.y, d = hyp(dx, dy) || 1;
     gx = dx / d; gy = dy / d;
+    if (!clearLine(P.x, P.y, goal.x, goal.y, P.r) && pathDir(P.x, P.y, goal.x, goal.y, P.r)) { gx = way.x; gy = way.y; }
   } else if (target) {
     // se placer à portée de lame, sans entrer au contact
     const dx = target.x - P.x, dy = target.y - P.y, d = hyp(dx, dy) || 1;
     const ideal = target.r + Math.min(44, S.range * .7);
     const want = target.type === 'boss' ? target.r + 70 : ideal;
-    const k = clamp((d - want) / 40, -1, 1);
-    gx = dx / d * k; gy = dy / d * k;
-    // tourner autour de la cible pour ne pas rester dans son axe de tir
-    const side = Math.sin(game.t * .7 + (target.a || 0)) > 0 ? 1 : -1;
-    gx += -dy / d * .35 * side; gy += dx / d * .35 * side;
+    // un mur entre lui et la cible (les runes s'y briseraient) : hors de portée de lame, il la contourne
+    const blocked = !clearLine(P.x, P.y, target.x, target.y, 2);
+    if (blocked && d - target.r > S.range * .9 && pathDir(P.x, P.y, target.x, target.y, P.r)) { gx = way.x; gy = way.y; }
+    else {
+      const k = clamp((d - want) / 40, -1, 1);
+      gx = dx / d * k; gy = dy / d * k;
+      // tourner autour de la cible pour ne pas rester dans son axe de tir
+      const side = Math.sin(game.t * .7 + (target.a || 0)) > 0 ? 1 : -1;
+      gx += -dy / d * .35 * side; gy += dx / d * .35 * side;
+    }
     if (d - target.r <= S.range * .95) keys.KeyJ = true;
-    else if (d < 430) keys.KeyK = true;
+    else if (d < 430 && !blocked) keys.KeyK = true;
   }
 
   // 2. menaces : tirs, kamikazes, charges, évents, lasers, contact
