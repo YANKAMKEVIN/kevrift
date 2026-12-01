@@ -12,7 +12,8 @@ import { IN, T, etat, game } from './sim/state.ts';
 import { UPS } from './sim/ups.ts';
 import { advance, newRun, takeUp } from './sim/rooms.ts';
 import { update } from './sim/update.ts';
-import { togglePause } from './ui.ts';
+import { deathWatch, togglePause } from './ui.ts';
+import { coach, coachFrame } from './coach.ts';
 import { loadArt } from './art.ts';
 import { AU } from './audio.ts';
 import { configureDemo, demo, demoFrame, demoTick, stopDemo } from './demo.ts';
@@ -44,6 +45,7 @@ function frame(now: number) {
   if (game.state === 'play') for (let i = 0; i < TURBO && game.state === 'play'; i++) { demoFrame(); update(dt, st); }
   else if (game.state === 'title') updTitle(dt);
   demoTick(dt);
+  deathWatch(); coachFrame();
   render();
   requestAnimationFrame(frame);
 }
@@ -84,6 +86,7 @@ const hook = {
   get running() { return running; }, get pauseLater() { return pauseLater; },
   /** Mode démo de l'écran titre. */ demo,
   /** Affichage (densité de pixels, échelle). */ view,
+  /** Premier geste guidé : étape montrée (null si rien), distance parcourue, coup donné. */ coach,
 };
 declare global { interface Window { __kev: typeof hook } }
 window.__kev = hook;

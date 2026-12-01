@@ -21,15 +21,15 @@
   <div class="ov on" id="oTitle">
     <h1 class="logo"><i>KEV</i>RIFT</h1>
     <p class="sub">Plonge dans la Faille. Traverse trois strates de cristal vivant, deviens plus fort à chaque salle et brise l'Archonte qui garde le fond.</p>
-    <div class="row">
+    <div class="best" id="best"></div>
+    <div class="best career" id="career"></div>
+    <div class="row go">
       <button class="btn big" id="bPlay">JOUER</button>
     </div>
-    <div class="row">
+    <div class="row aux">
       <button class="btn ghost" id="bHelp">COMMENT JOUER</button>
       <button class="btn ghost" id="bSetT">RÉGLAGES</button>
     </div>
-    <div class="best" id="best"></div>
-    <div class="best career" id="career"></div>
     <div class="best ver" id="ver"></div>
   </div>
 
@@ -75,13 +75,19 @@
     </div>
   </div>
 
+  <div id="guide" aria-live="polite">
+    <svg class="hand" viewBox="0 0 64 64" aria-hidden="true"><path d="M24 30V12a5 5 0 0110 0v14l12.6 3.2A6 6 0 0151 35.6L49 50a8 8 0 01-8 7H30.5a8 8 0 01-6.4-3.2L13.6 39.7a4.4 4.4 0 016.8-5.5L24 38z"/></svg>
+    <p id="guideTxt"></p>
+  </div>
+
   <div id="demoTag" role="status">DÉMO · appuie sur une touche ou touche l'écran pour revenir</div>
 
   <div class="ov" id="oEnd">
-    <h2 id="endT">Tu es tombé</h2>
-    <p class="sub" id="endS"></p>
-    <div class="stats" id="endStats"></div>
-    <div class="upl" id="endUps"></div>
+    <h2 class="file" id="endT" style="--i:0">Tu es tombé</h2>
+    <p class="sub file" id="endS" style="--i:1"></p>
+    <div class="stats file" id="endStats" style="--i:2"></div>
+    <div class="upl file" id="endUps" style="--i:3"></div>
+    <p class="next file" id="endN" style="--i:4"></p>
     <div class="row">
       <button class="btn big" id="bAgain">REJOUER</button>
       <button class="btn ghost" id="bMenu">MENU</button>
