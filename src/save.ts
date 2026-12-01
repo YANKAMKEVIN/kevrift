@@ -8,7 +8,7 @@
 
 export const KEY = 'kevrift.sauvegarde';
 export const LEGACY = { cfg: 'kevrift_cfg', best: 'kevrift_best' };
-export const SAVE_VERSION = 2;
+export const SAVE_VERSION = 3;
 /** Nombre de plongées gardées au palmarès. */
 export const TOP_N = 5;
 
@@ -18,13 +18,14 @@ export interface Best { score: number; won: boolean; rooms: number; time: number
 /** Carrière (toutes plongées confondues) : n'influence jamais le jeu, elle se lit sur l'écran titre.
  * deepest : strate la plus profonde atteinte (0 à 2, 3 = boss atteint). */
 export interface Stats { runs: number; wins: number; kills: number; rooms: number; time: number; deepest: number }
-export interface SaveData { version: number; cfg: Cfg; best: Best | null; top: Best[]; stats: Stats }
+/** guide : le premier geste guidé (bouger puis frapper) a été fait ; la main fantôme ne revient plus. */
+export interface SaveData { version: number; cfg: Cfg; best: Best | null; top: Best[]; stats: Stats; guide: boolean }
 /** Données lues d'un JSON, pas encore vérifiées. */
 type Raw = Record<string, unknown>;
 const isRaw = (x: unknown): x is Raw => typeof x === 'object' && x !== null;
 
 export function emptyStats(): Stats { return { runs: 0, wins: 0, kills: 0, rooms: 0, time: 0, deepest: 0 }; }
-export function defaults(): SaveData { return { version: SAVE_VERSION, cfg: { mus: 70, sfx: 80, shake: true, glow: true }, best: null, top: [], stats: emptyStats() }; }
+export function defaults(): SaveData { return { version: SAVE_VERSION, cfg: { mus: 70, sfx: 80, shake: true, glow: true }, best: null, top: [], stats: emptyStats(), guide: false }; }
 
 const numIn = (v: unknown, lo: number, hi: number) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
 const intIn = (v: unknown, lo: number, hi: number) => Number.isInteger(v) && numIn(v, lo, hi);
@@ -42,7 +43,8 @@ export function migrate(d: unknown): Raw | null {
   if (typeof v !== 'number' || !Number.isInteger(v) || v < 1 || v > SAVE_VERSION) return null;
   let out: Raw = structuredClone(d as Raw);
   if (out.version === 1) out = v1ToV2(out);
-  // Étapes futures, à chaîner ici : if (out.version === 2) out = v2ToV3(out);
+  if (out.version === 2) out = v2ToV3(out);
+  // Étapes futures, à chaîner ici : if (out.version === 3) out = v3ToV4(out);
   return out;
 }
 /** v1 -> v2 : ajout du palmarès (le record en devient la première ligne) et de la carrière. */
@@ -53,9 +55,14 @@ export function v1ToV2(d: Raw) {
   return { ...d, version: 2, top: best ? [{ ...best }] : [], stats };
 }
 
+/** v2 -> v3 : drapeau du premier geste guidé. Qui a déjà fini une plongée sait jouer : pas de main fantôme. */
+export function v2ToV3(d: Raw) {
+  return { ...d, version: 3, guide: isStats(d.stats) && d.stats.runs > 0 };
+}
+
 export function isValid(d: unknown): d is SaveData {
   return isRaw(d) && d.version === SAVE_VERSION && isCfg(d.cfg) && (d.best === null || isBest(d.best))
-    && Array.isArray(d.top) && d.top.length <= TOP_N && d.top.every(isBest) && isStats(d.stats);
+    && Array.isArray(d.top) && d.top.length <= TOP_N && d.top.every(isBest) && isStats(d.stats) && typeof d.guide === 'boolean';
 }
 
 /** Texte -> sauvegarde valide, ou null. */
@@ -78,7 +85,7 @@ export function fromLegacy(cfgText: string | null, bestText: string | null): Sav
     if (typeof m.sfx === 'number') m.sfx = Math.round(m.sfx);
     if (isCfg(m)) d.cfg = { mus: m.mus, sfx: m.sfx, shake: m.shake, glow: m.glow };
   }
-  if (isBest(b)) { d.best = { score: b.score, won: b.won, rooms: b.rooms, time: b.time }; d.top = [{ ...d.best }]; d.stats = v1ToV2({ best: d.best }).stats; }
+  if (isBest(b)) { d.best = { score: b.score, won: b.won, rooms: b.rooms, time: b.time }; d.top = [{ ...d.best }]; d.stats = v1ToV2({ best: d.best }).stats; d.guide = d.stats.runs > 0; }
   return d;
 }
 
@@ -130,7 +137,7 @@ export function syncFrom(d: SaveData, store: Storage | null) {
   try { text = store.getItem(KEY); } catch { return false; }
   const s = parse(text);
   if (!s) return false; // absente, abîmée ou plus récente : on garde ce qu'on a
-  d.best = s.best; d.top = s.top; d.stats = s.stats;
+  d.best = s.best; d.top = s.top; d.stats = s.stats; d.guide = d.guide || s.guide;
   return true;
 }
 
@@ -145,6 +152,8 @@ export const save = load(browserStore());
 export const CFG = save.cfg;
 /** Écrit la sauvegarde du jeu en cours. */
 export function persist() { return write(browserStore(), save); }
+/** Le premier geste guidé est fait : la main fantôme ne reviendra plus (même si le stockage refuse, pour cette session). */
+export function markGuided() { if (save.guide) return; save.guide = true; persist(); }
 /** Enregistre une plongée (palmarès, carrière) ; renvoie true si elle bat le record. */
 export function recordRun(run: Best, extra: RunExtra = { kills: 0, deepest: 0 }) {
   syncFrom(save, browserStore());

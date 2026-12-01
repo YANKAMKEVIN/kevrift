@@ -83,7 +83,7 @@ describe('sauvegarde v2', () => {
   test('une sauvegarde v1 est migrée : réglages gardés, record en tête du palmarès', () => {
     const st = memStore({ [KEY]: JSON.stringify(v1(best)) });
     const d = load(st);
-    assert.equal(d.version, 2);
+    assert.equal(d.version, SAVE_VERSION);
     assert.deepEqual(d.cfg, v1().cfg);
     assert.deepEqual(d.best, best);
     assert.deepEqual(d.top, [best]);
