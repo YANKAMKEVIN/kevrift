@@ -8,6 +8,7 @@
 import { chromium } from 'playwright';
 import { mkdirSync } from 'node:fs';
 import { startServer } from './serveur.ts';
+import { SAVE_VERSION } from '../src/save.ts';
 
 // SITE_DIR=dist : teste la version construite par Vite plutôt que les sources
 const server = await startServer();
@@ -88,7 +89,7 @@ try {
   check((await page.locator('#endT').innerText()).length > 0 && await page.locator('#endT.gold').count() === 1, 'écran de victoire');
   await page.screenshot({ path: `${OUT}/partie-3-victoire.png` });
   let d = await save();
-  check(d?.version === 2, 'sauvegarde écrite, version 2');
+  check(d?.version === SAVE_VERSION, `sauvegarde écrite, version ${SAVE_VERSION}`);
   check(d?.stats?.runs >= 1 && d.stats.wins >= 1 && d.stats.kills > 0 && d.stats.deepest === 3, `carrière enregistrée (${d?.stats?.runs} plongée, ${d?.stats?.kills} ennemis)`);
   check(Array.isArray(d?.top) && d.top[0]?.won === true, 'palmarès enregistré');
   check(d?.best?.won === true && d.best.score >= 1000, `record enregistré (score ${d?.best?.score?.toFixed?.(1)})`);

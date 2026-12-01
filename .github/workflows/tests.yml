@@ -55,6 +55,8 @@ jobs:
       - run: SITE_DIR=dist npm run partie
       - run: npm run commandes
       - run: npm run menus
+      - name: Grille top 10 (accueil, premier geste guidé, contrastes, cibles, fin de plongée)
+        run: npm run grille
       - name: Captures de référence (écrans comparés image par image)
         run: npm run captures
       - name: Captures

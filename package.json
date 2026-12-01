@@ -1,6 +1,6 @@
 {
   "name": "kevrift",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "private": true,
   "type": "module",
   "scripts": {
@@ -13,12 +13,13 @@
     "alloc": "node tools/alloc.ts",
     "build": "vite build",
     "preview": "vite preview --port 8000",
-    "e2e": "npm run smoke && npm run smoke:dist && npm run partie && npm run commandes && npm run menus && npm run captures",
+    "e2e": "npm run smoke && npm run smoke:dist && npm run partie && npm run commandes && npm run menus && npm run grille && npm run captures",
     "smoke": "node tests/smoke.ts",
     "smoke:dist": "SITE_DIR=dist SMOKE_PLAY_MS=8000 node tests/smoke.ts",
     "partie": "node tests/partie.ts",
     "commandes": "node tests/commandes.ts",
     "menus": "node tests/menus.ts",
+    "grille": "node tests/grille.ts",
     "captures": "playwright test",
     "mobile:sync": "npm run build && node mobile/check-dist.mjs && cap sync android",
     "mobile:icones": "node mobile/icones.mjs",

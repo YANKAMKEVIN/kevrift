@@ -19,7 +19,14 @@ body{display:grid;place-items:center;box-sizing:border-box;padding:env(safe-area
 .ov{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:.9em;text-align:center;padding:1.5em;background:radial-gradient(80% 90% at 50% 45%,#04121acc 0%,#020609f2 100%)}
 .ov.on{display:flex}
 .ov.clear{background:radial-gradient(70% 80% at 50% 50%,#02080b66 0%,#020609d9 100%)}
-#oTitle{background:radial-gradient(60% 55% at 50% 42%,#02080bb8 0%,#02080b40 70%,#020609b0 100%)}
+#oTitle{justify-content:center;background:radial-gradient(60% 55% at 50% 36%,#02080bd0 0%,#02080b66 70%,#020609b0 100%)}
+/* accueil : le contenu tient dans le haut, le gros bouton JOUER est sous le pouce (73 % de la hauteur), le reste en boutons discrets dessous */
+#oTitle::after{content:'';flex:0 0 40%}
+#oTitle .sub{color:#e2f4f8;text-shadow:0 1px 3px #000,0 0 1em #020609}
+#oTitle .row.go,#oTitle .row.aux{position:absolute;left:0;right:0;transform:translateY(-50%)}
+#oTitle .row.go{top:73%}
+#oTitle .row.aux{top:89%}
+#oTitle .ver{position:absolute;right:1.2em;bottom:.7em;min-height:0}
 .logo{font:900 5.2em/0.95 Unbounded,sans-serif;letter-spacing:-.02em;margin:0;background:linear-gradient(180deg,#fff 0%,#9ffcf2 45%,#3ff3e0 60%,#ff4d8d 100%);-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(0 0 .35em #3ff3e088)}
 .logo i{font-style:normal;display:inline-block;transform:skewX(-12deg);background:inherit;-webkit-background-clip:text;background-clip:text;color:transparent;padding-right:.06em}
 .sub{font-size:1.15em;color:var(--mute);margin:0 0 .6em;max-width:34em}
@@ -29,7 +36,9 @@ h2.gold{color:var(--gold);text-shadow:0 0 .5em #ffd45a88}
 .row{display:flex;gap:.8em;flex-wrap:wrap;justify-content:center}
 .btn{all:unset;cursor:pointer;font:700 1.05em 'Chakra Petch',sans-serif;letter-spacing:.04em;padding:.65em 1.7em;min-height:44px;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;color:var(--ink);background:#0b2a31d9;border:2px solid #3ff3e0aa;clip-path:polygon(.7em 0,100% 0,100% calc(100% - .7em),calc(100% - .7em) 100%,0 100%,0 .7em);transition:background .12s,color .12s,transform .12s}
 .btn:hover,.btn:focus,.btn:focus-visible{background:var(--acc);color:#03161a;outline:none;transform:translateY(-2px)}
-.btn.big{font-size:1.35em;padding:.7em 2.4em}
+/* une seule couleur d'action : le bouton principal est plein (cyan cristal), les autres restent discrets */
+.btn.big{font-size:max(20px,1.35em);padding:.7em 2.4em;min-width:240px;min-height:52px;background:var(--acc);color:#03161a;border-color:var(--acc)}
+.btn.big:hover,.btn.big:focus,.btn.big:focus-visible{background:#d2fffa;border-color:#fff;color:#03161a}
 .btn.ghost{background:#0000;border-color:#ffffff33}
 .best{color:var(--gold);font-size:.95em;min-height:1.2em}
 .best.career{color:#9fd8e0;font-size:.8em;opacity:.85}
@@ -45,6 +54,8 @@ h2.gold{color:var(--gold);text-shadow:0 0 .5em #ffd45a88}
 .card .lv{margin-top:auto;font-size:.8em;color:var(--mute)}
 .card .price{margin-top:auto;font:700 1.1em 'Chakra Petch';color:var(--acc)}
 .card.poor{filter:grayscale(.8) brightness(.7)}
+/* trop cher : dit en toutes lettres, pas seulement par la couleur éteinte */
+.card.poor .price::before{content:'Trop cher · '}
 .card.sold{visibility:hidden}
 .stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6em 1.6em;margin:.4em 0 .8em}
 .stats div{display:flex;flex-direction:column}
@@ -57,10 +68,10 @@ h2.gold{color:var(--gold);text-shadow:0 0 .5em #ffd45a88}
 .help .tact,.tactile .help .kb{display:none}.tactile .help .tact{display:block}
 kbd{font-family:inherit;background:#ffffff1a;padding:0 .35em;border-radius:3px;color:#fff}
 .set{display:grid;grid-template-columns:auto 12em;gap:.5em 1em;align-items:center;text-align:left;font-size:.95em}
-.set input[type=range]{width:100%;accent-color:var(--acc);height:28px}
-.tg{all:unset;cursor:pointer;padding:.3em .8em;border:1px solid #ffffff44;text-align:center;min-height:30px;box-sizing:border-box}
+.set input[type=range]{width:100%;accent-color:var(--acc);height:44px;margin:0}
+.tg{all:unset;cursor:pointer;padding:.3em .8em;border:1px solid #ffffff44;text-align:center;min-height:44px;min-width:44px;box-sizing:border-box;display:grid;place-items:center}
 .tg:focus-visible{outline:2px solid var(--acc)}
-.tg.on{background:var(--acc);color:#03161a;border-color:var(--acc)}
+.tg.on{background:#3ff3e026;color:var(--acc);border-color:var(--acc)}
 .upl{display:flex;flex-wrap:wrap;gap:.35em;justify-content:center;max-width:44em;font-size:.82em}
 .upl span{padding:.2em .6em;border:1px solid var(--rc);color:var(--rc)}
 #demoTag{position:absolute;left:50%;bottom:4%;transform:translateX(-50%);display:none;padding:.45em 1.2em;font:700 .95em 'Chakra Petch',sans-serif;letter-spacing:.08em;color:var(--acc);background:#020609b3;border:1px solid #3ff3e066;pointer-events:none;white-space:nowrap;animation:demoPulse 2.4s ease-in-out infinite}
@@ -76,9 +87,28 @@ kbd{font-family:inherit;background:#ffffff1a;padding:0 .35em;border-radius:3px;c
 #tShot{width:4em;height:4em;right:7.4em;bottom:5.9em}
 #tNova{width:3.8em;height:3.8em;right:1.9em;bottom:7.6em}
 #tNova.rdy{border-color:var(--gold);background:#ffd45a44;box-shadow:0 0 1em var(--gold)}
+/* Nova prête : un anneau en pointillés en plus de la couleur (lisible sans distinguer l'or) */
+#tNova.rdy::after{content:'';position:absolute;inset:-7px;border-radius:50%;border:2px dashed var(--gold)}
 #tPause{width:2.8em;height:2.8em;left:.8em;top:4.4em;border-radius:6px}
 #joy{position:absolute;width:7em;height:7em;margin:-3.5em 0 0 -3.5em;border-radius:50%;border:2px solid #ffffff40;background:#ffffff0c;display:none}
 #joy i{position:absolute;left:50%;top:50%;width:3em;height:3em;margin:-1.5em;border-radius:50%;background:#3ff3e088;border:2px solid var(--acc)}
 #rot{display:none;position:fixed;inset:0;background:#020507;color:var(--ink);place-items:center;text-align:center;font-size:18px;padding:2em;z-index:9}
 @media (orientation:portrait) and (pointer:coarse){#rot.need{display:grid}}
 @media (prefers-reduced-motion:reduce){.card{animation:none}}
+/* fin de plongée : les éléments arrivent en file, toutes les 300 ms, le prochain cap en dernier ; les boutons sont là tout de suite */
+.next{margin:0 0 .3em;font-weight:700;color:var(--gold);font-size:1em}
+.file{animation:fileIn .4s cubic-bezier(.2,1.5,.45,1) calc(var(--i,0) * .3s) both}
+@keyframes fileIn{from{opacity:0;transform:translateY(.8em) scale(.94)}}
+@media (prefers-reduced-motion:reduce){.file{animation:fileIn .01s 0s both}}
+/* premier geste guidé : voile sombre sauf sur la cible, main fantôme, consigne ; rien ne prend les touchers */
+#guide{position:absolute;inset:0;display:none;pointer-events:none;background:radial-gradient(circle at var(--gx,20%) var(--gy,62%),#0000 0 4.2em,#020609b0 7.5em)}
+#guide.on{display:block}
+#guide *{pointer-events:none}
+#guide .hand{position:absolute;left:var(--gx,20%);top:var(--gy,62%);width:max(48px,3.6em);height:max(48px,3.6em);transform:translate(-45%,-11%);fill:#fff;stroke:#03161a;stroke-width:2.5;filter:drop-shadow(0 0 .5em #3ff3e0)}
+#guide:not([data-mode=touch]) .hand{display:none}
+#guide[data-step=bouger] .hand{animation:handSwipe 1.6s ease-in-out infinite}
+#guide[data-step=frapper] .hand{animation:handTap 1s ease-in-out infinite}
+@keyframes handSwipe{0%,100%{transform:translate(-95%,-11%)}50%{transform:translate(5%,-30%)}}
+@keyframes handTap{50%{transform:translate(-45%,0) scale(.86)}}
+#guideTxt{position:absolute;left:50%;bottom:22%;transform:translateX(-50%);margin:0;padding:.5em 1.1em;font:700 max(14px,1.05em) 'Chakra Petch',sans-serif;color:var(--ink);background:#020609e6;border:1px solid #3ff3e066;white-space:nowrap}
+@media (prefers-reduced-motion:reduce){#guide .hand{animation:none!important}}

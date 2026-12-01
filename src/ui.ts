@@ -12,6 +12,8 @@ import { newRun, openPortals, rollUps, takeUp } from './sim/rooms.ts';
 import { heal } from './sim/combat.ts';
 import type { Up } from './sim/ups.ts';
 import type { Stats } from './save.ts';
+import { againLabel, causeOf, endTitle, nextReward, performanceLine } from './praise.ts';
+import type { Cause } from './praise.ts';
 
 function cardHTML(u: Up, extra = '') {
   const lv = game.taken[u.id] || 0;
@@ -84,17 +86,29 @@ function renderUps(el: HTMLElement) {
   const ids = Object.keys(game.taken);
   el.innerHTML = ids.length ? ids.map(id => { const u = UPS.find(x => x.id === id)!; return `<span style="--rc:${RAR[u.r].c}">${u.n}${game.taken[id] > 1 ? ' ×' + game.taken[id] : ''}</span>`; }).join('') : '<span style="--rc:#8fb4c0">Aucun pouvoir pour l\'instant</span>';
 }
+/** Ce qui a fait tomber le héros, relevé à l'image où il tombe (deathWatch) ; abandon : ABANDONNER. */
+let cause: Cause | null = null;
+/** Une fois par image : retient la cause de la chute au moment même où elle arrive. */
+export function deathWatch() {
+  if (!etat.P.dead) { cause = null; return; }
+  if (!cause && game.state === 'play') cause = causeOf(etat.P, etat.enemies, etat.bullets, etat.boss);
+}
 function endRun(won: boolean) {
   if (game.state === 'over') return;
   game.state = 'over'; music.target = 0;
-  $('endT').textContent = won ? 'La Faille est scellée' : 'La Faille t\'a englouti';
-  $('endT').className = won ? 'gold' : 'red';
-  $('endS').textContent = won ? 'L\'Archonte Fracturé n\'est plus. Tu remontes vers la lumière, chargé d\'éclats.' : (etat.boss ? 'Si près du but. L\'Archonte t\'attend pour la revanche.' : 'Tu es tombé dans la strate ' + ROMAN[etat.room.z] + '. Chaque plongée est différente : retente ta chance.');
-  const st = [['Temps', fmtT(game.runT)], ['Salles traversées', (etat.roomNum + (etat.room.cleared || won ? 1 : 0)) + (won ? ' + boss' : '')], ['Ennemis vaincus', game.kills], ['Éclats', game.shards], ['Dégâts infligés', Math.round(game.dealt).toLocaleString('fr-FR')], ['Pouvoirs', Object.values(game.taken).reduce((a, b) => a + b, 0)]];
+  const c: Cause = won ? { k: 'victoire' } : cause ?? { k: 'inconnu' };
+  const bilan = { time: game.runT, kills: game.kills, rooms: game.roomsDone, ups: Object.values(game.taken).reduce((a, b) => a + b, 0), stratum: etat.room.z, roomNum: etat.roomNum };
+  const st = [['Temps', fmtT(game.runT)], ['Salles traversées', (etat.roomNum + (etat.room.cleared || won ? 1 : 0)) + (won ? ' + boss' : '')], ['Ennemis vaincus', game.kills], ['Éclats', game.shards], ['Dégâts infligés', Math.round(game.dealt).toLocaleString('fr-FR')], ['Pouvoirs', bilan.ups]];
   $('endStats').innerHTML = st.map(s => `<div><b>${s[1]}</b><small>${s[0]}</small></div>`).join('');
   renderUps($('endUps'));
   const score = (won ? 1000 : 0) + game.roomsDone * 10 + (etat.boss ? (1 - Math.max(0, etat.boss.hp) / etat.boss.maxHp) * 9 : 0);
-  recordRun({ score, won, rooms: game.roomsDone, time: game.runT }, { kills: game.kills, deepest: etat.boss ? 3 : etat.stageIdx });
+  const avant = save.best ? { ...save.best } : null;
+  const record = recordRun({ score, won, rooms: game.roomsDone, time: game.runT }, { kills: game.kills, deepest: etat.boss ? 3 : etat.stageIdx });
+  $('endT').textContent = endTitle(c, save.stats.wins);
+  $('endT').className = 'file ' + (won ? 'gold' : 'red');
+  $('endS').textContent = performanceLine(c, bilan);
+  $('endN').textContent = nextReward(c, bilan, avant, record);
+  $('bAgain').textContent = againLabel(c);
   showBest();
   showOv('oEnd');
 }
@@ -122,7 +136,7 @@ $('bSetP').onclick = () => { view.ovBack = 'oPause'; showOv('oSet'); };
 $('bHelpBack').onclick = () => showOv(view.ovBack);
 $('bSetBack').onclick = () => showOv(view.ovBack);
 $('bResume').onclick = () => togglePause();
-$('bQuit').onclick = () => { etat.P.dead = true; endRun(false); };
+$('bQuit').onclick = () => { etat.P.dead = true; cause = { k: 'abandon' }; endRun(false); };
 const vMus = $<HTMLInputElement>('vMus'), vSfx = $<HTMLInputElement>('vSfx');
 vMus.value = String(CFG.mus);
 vSfx.value = String(CFG.sfx);
@@ -136,3 +150,5 @@ setInterval(() => { if (!document.hidden) $('tNova').classList.toggle('rdy', eta
 // liaisons appelées par les règles (rooms.ts, combat.ts, update.ts), qui ne touchent jamais au DOM
 Object.assign(fx, { overlay: showOv, roomLoaded: drawFloor, choice: showChoice, shop: showShop, end: endRun });
 $('ver').textContent = 'v' + VERSION;
+// commandes tactiles : seulement en pleine plongée (sur le titre, des boutons sans effet tromperaient le doigt)
+$('touch').style.visibility = 'hidden';

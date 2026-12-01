@@ -60,13 +60,16 @@ open ios/App/App.xcodeproj
 - **La Nova** : chaque coup remplit une jauge qui déclenche une onde capable de balayer l'écran.
 - **Le boss** : l'Archonte Fracturé, en trois phases, avec des spirales, des lasers tournants, des charges et une pluie d'éclats.
 
+- **Première plongée guidée** : une main fantôme montre où poser le pouce pour bouger, puis le bouton LAME (au clavier ou à la manette, la consigne nomme les bonnes touches). Le reste de l'arène s'assombrit, la main ne prend aucun toucher et disparaît pour de bon après le premier coup.
+- **Fin de plongée** : sept titres de victoire qui changent à chaque victoire, une phrase qui dit ce que tu as accompli ou ce qui t'a fait tomber (le golem, le cracheur, l'Archonte et ce qu'il lui restait de vie…), puis le prochain cap (record à battre, strate suivante). Les éléments arrivent en file, toutes les 300 ms ; « REVANCHE » relance en un toucher après une chute.
+
 - **Le mode démo** : laisse l'écran titre tranquille 25 secondes et le bot joue une plongée devant toi, sans son. N'importe quelle touche, un clic ou un toucher te rend la main ; rien n'est sauvegardé.
 
 Les réglages (volume, secousses, lueur), ta meilleure partie, le palmarès de tes 5 meilleures plongées et ta carrière (plongées, victoires, ennemis vaincus) sont gardés dans ton navigateur.
 
 ## Technique
 
-Version 1.3.1 (affichée sur l'écran titre). Le code est en **TypeScript strict** (`src/**/*.ts`, aucun `any`). `npm run build` produit la version regroupée et minifiée dans `dist/` (Vite) ; c'est elle que GitHub Pages publie, par le workflow `.github/workflows/pages.yml`, à chaque fusion dans `main`.
+Version 1.5.0 (affichée sur l'écran titre). Le code est en **TypeScript strict** (`src/**/*.ts`, aucun `any`). `npm run build` produit la version regroupée et minifiée dans `dist/` (Vite) ; c'est elle que GitHub Pages publie, par le workflow `.github/workflows/pages.yml`, à chaque fusion dans `main`.
 
 Le code est séparé en deux mondes :
 
@@ -85,6 +88,8 @@ Le code est séparé en deux mondes :
 | `src/sim/bot.ts`, `botpath.ts` | Bot qui joue des plongées entières (tests, `npm run bot`, mode démo) et contourne les murs. |
 | `src/render/*.ts` | Toile et densité de pixels, sol, héros, ennemis, HUD, écran titre. |
 | `src/save.ts` | Sauvegarde versionnée. |
+| `src/guide.ts`, `src/coach.ts` | Premier geste guidé : quoi montrer (pur, testé) et la main fantôme (DOM). |
+| `src/praise.ts` | Écran de fin : titres, phrase de performance ou cause de la chute, prochain cap (pur, testé). |
 | `src/demo.ts` | Mode démo de l'écran titre (le bot joue, rien n'est sauvegardé). |
 | `src/ui.ts`, `src/input.ts`, `src/audio.ts`, `src/art.ts` | Écrans, entrées (clavier, souris, manette, tactile), son, visuels peints. |
 
@@ -102,8 +107,8 @@ retombe sur le dessin procédural d'origine.
 
 ## Sauvegarde
 
-Clé `kevrift.sauvegarde` dans le navigateur : `{ version: 2, cfg: { mus, sfx, shake, glow }, best, top: [5 meilleures], stats: { runs, wins, kills, rooms, time, deepest } }`.
-Tout changement de format incrémente `SAVE_VERSION` et ajoute une étape à `migrate()` (v1 -> v2 : le record devient la première ligne du palmarès).
+Clé `kevrift.sauvegarde` dans le navigateur : `{ version: 3, cfg: { mus, sfx, shake, glow }, best, top: [5 meilleures], stats: { runs, wins, kills, rooms, time, deepest }, guide }`.
+Tout changement de format incrémente `SAVE_VERSION` et ajoute une étape à `migrate()` (v1 -> v2 : le record devient la première ligne du palmarès ; v2 -> v3 : drapeau `guide` du premier geste guidé, déjà vrai pour qui a fini au moins une plongée).
 Une sauvegarde abîmée ou d'une version plus récente est mise de côté sous `kevrift.sauvegarde.abimee`, jamais écrasée. Stockage bloqué ou plein : le jeu tourne quand même.
 L'ancien format (`kevrift_cfg` et `kevrift_best`) est repris automatiquement une fois, puis effacé.
 
@@ -111,11 +116,11 @@ L'ancien format (`kevrift_cfg` et `kevrift_best`) est repris automatiquement une
 
 ```bash
 npm ci
-npm test            # types + unitaires + bot + construction + fumée (sources et dist) + plongée complète + commandes + menus + captures
+npm test            # types + unitaires + bot + construction + fumée (sources et dist) + plongée complète + commandes + menus + grille + captures
 npm run bot -- --parties 50   # le bot joue 50 plongées libres et 50 gardées
 ```
 
-- `npm run unit` (vitest, 440 tests, tous écrits en TypeScript strict) : génération des salles sur 40 graines, vagues et budgets, portails et progression des strates, combat (critiques, recul, combo, renvoi, bouclier, épines, dernier souffle, esquive, Nova), effet exact des 26 pouvoirs, tirage des cartes, phases et mort de l'Archonte, sauvegarde (migration, palmarès, carrière, données abîmées, stockage bloqué ou plein), déterminisme, glissement contre les murs (aucun saut, jamais dans un mur), chemin du bot, particules recyclées, mémoire allouée par image, règles d'architecture (simulation sans DOM, fichiers de moins de 400 lignes, tout en TypeScript sans `any`, tests compris, aucune ressource venue d'un autre site).
+- `npm run unit` (vitest, 496 tests, tous écrits en TypeScript strict) : génération des salles sur 40 graines, vagues et budgets, portails et progression des strates, combat (critiques, recul, combo, renvoi, bouclier, épines, dernier souffle, esquive, Nova), effet exact des 26 pouvoirs, tirage des cartes, phases et mort de l'Archonte, premier geste guidé, écran de fin (titres, cause de la chute, prochain cap), palette (contrastes, daltonisme), sauvegarde (migrations jusqu'à la v3, palmarès, carrière, données abîmées, stockage bloqué ou plein), déterminisme, glissement contre les murs (aucun saut, jamais dans un mur), chemin du bot, particules recyclées, mémoire allouée par image, règles d'architecture (simulation sans DOM, fichiers de moins de 400 lignes, tout en TypeScript sans `any`, tests compris, aucune ressource venue d'un autre site).
 - Empreinte (`tests/unit/empreinte.test.ts`) : un rejeu à commandes scriptées, dont l'état complet est haché à chaque image, et les bilans du bot sur 40 plongées doivent rester identiques bit pour bit (`tests/unit/empreinte.json`). Toute réécriture sans changement de règles doit la garder ; un changement voulu des règles la régénère avec `EMPREINTE_ECRIRE=1 npx vitest run tests/unit/empreinte.test.ts`.
 - `npm run bot` : un bot joue de vraies plongées sur la simulation, sans navigateur et sans tricher (il esquive, frappe, tire, choisit ses pouvoirs, achète, prend les portails). Il vérifie des invariants à chaque image. En mode gardé (PV remis au maximum), il doit battre l'Archonte à chaque graine.
 - `npm run smoke` (et `smoke:dist` sur la version construite) : le jeu joue tout seul sur ordinateur, iPhone SE et Pixel 7 couché ; échoue sur toute erreur console, un bouton hors écran, une page qui déborde ou une chute d'images/s.
@@ -123,6 +128,7 @@ npm run bot -- --parties 50   # le bot joue 50 plongées libres et 50 gardées
 - `npm run commandes` : 80 vérifications dans le navigateur, au clavier et à la souris (menus, 4 directions, diagonale, chaque action, pause, pas de touche collée), à la manette simulée (navigation des menus, sticks et zone morte, chaque bouton, front montant, manette débranchée) et au tactile réel envoyé par le navigateur (joystick, chaque bouton, deux doigts à la fois, boutons d'au moins 44 px, ni défilement ni zoom).
 
 - `npm run menus` : 67 vérifications : menus au clavier (flèches, Entrée, Échap, retour à la pause depuis ses sous-menus), curseurs de volume au clavier et à la manette, cartes et marchand sans souris, touches relâchées quand la fenêtre perd le focus, pause posée après un passage de salle, aide au doigt, et le mode démo (départ seul, bot qui joue, rien de sauvegardé, retour au titre par touche, clic, toucher, manette ou onglet caché, sans rien déclencher d'autre).
+- `npm run grille` : la grille de qualité des meilleurs jeux mobiles, au doigt sur téléphone couché (915 × 412) et petit téléphone (640 × 360) : un seul bouton d'action à l'accueil (au moins 240 × 52 px, centré à 73 % de la hauteur), un toucher avant de jouer, premier geste en moins de 10 s à travers la main fantôme, main disparue ensuite et après rechargement, contrastes des textes mesurés sur l'image réelle (4,5:1), cibles d'au moins 44 px, écran de fin en file avec la cause de la chute et relance en un toucher. Les règles de couleur (contrastes, daltonisme ΔE ≥ 10) sont aussi vérifiées en unitaire (`tests/unit/palette.test.ts`).
 - `npm run captures` : 7 écrans (titre, aide, réglages, pause, cartes, marchand, fin) comparés image par image à `tests/captures/images/`, sur ordinateur et téléphone couché (@playwright/test, tolérance 0,2 %, sur `dist/` : `npm run build` avant). Après un changement visuel voulu : `npx playwright test --update-snapshots`, puis relire les images.
 
 Les tests de navigateur démarrent eux-mêmes Vite (ou servent `dist/` avec `SITE_DIR=dist`) sur un port libre entre 5200 et 5999.
