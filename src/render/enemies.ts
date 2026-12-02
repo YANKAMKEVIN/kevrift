@@ -8,7 +8,11 @@ import type { Boss, Enemy } from '../sim/state.ts';
 
 export function drawEnemy(e: Enemy) {
   const fl = e.flash > 0, sq = 1 + e.sq, t = e.t;
-  ctx.save(); ctx.translate(e.x, e.y); ctx.scale(sq, 2 - sq);
+  ctx.save(); ctx.translate(e.x, e.y);
+  // liseré au sol, à la couleur de l'ennemi : il se détache du décor même sur un petit écran
+  ctx.strokeStyle = e.col; ctx.lineWidth = 2; ctx.globalAlpha = .75;
+  ctx.beginPath(); ctx.ellipse(0, e.r * .8, e.r * 1.15, e.r * .45, 0, 0, TAU); ctx.stroke(); ctx.globalAlpha = 1;
+  ctx.scale(sq, 2 - sq);
   ctx.globalCompositeOperation = 'lighter';
   glow(0, 0, e.r * 2.6, e.col, e.elite ? .8 : .4);
   ctx.globalCompositeOperation = 'source-over';

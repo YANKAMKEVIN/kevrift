@@ -18,9 +18,14 @@ export function drawFloor() {
   const sol = art(ZONE_ART[etat.room.z]);
   let gr = g.createRadialGradient(W / 2, H / 2, 40, W / 2, H / 2, 560);
   if (sol) {
-    // sol peint, assombri pour que les ennemis et projectiles ressortent
+    // sol peint, à peine voilé : lisible sur un petit écran, les ennemis gardent leur liseré
     g.drawImage(sol, 0, 0, W, H);
-    g.fillStyle = Z.bg + '73'; g.fillRect(0, 0, W, H);
+    g.fillStyle = Z.bg + '30'; g.fillRect(0, 0, W, H);
+    // lumière d'ambiance : la teinte de la strate éclaire le sol, plus fort au centre
+    g.globalCompositeOperation = 'lighter';
+    gr.addColorStop(0, Z.floor + 'aa'); gr.addColorStop(1, Z.floor + '44');
+    g.fillStyle = gr; g.fillRect(0, 0, W, H);
+    g.globalCompositeOperation = 'source-over';
   } else {
     gr.addColorStop(0, Z.floor + 'cc'); gr.addColorStop(1, Z.bg + '00');
     g.fillStyle = gr; g.fillRect(0, 0, W, H);
@@ -73,7 +78,7 @@ export function drawFloor() {
   g.strokeStyle = Z.acc + '33'; g.lineWidth = 8; g.strokeRect(BORDER + 4, BORDER + 4, W - BORDER * 2 - 8, H - BORDER * 2 - 8);
   for (let i = 0; i < 4; i++) { const cx = i % 2 ? W - BORDER / 2 : BORDER / 2, cy = i < 2 ? BORDER / 2 : H - BORDER / 2; g.fillStyle = Z.acc; g.beginPath(); g.moveTo(cx, cy - 7); g.lineTo(cx + 7, cy); g.lineTo(cx, cy + 7); g.lineTo(cx - 7, cy); g.fill(); }
   // vignette
-  gr = g.createRadialGradient(W / 2, H / 2, 260, W / 2, H / 2, 620);
-  gr.addColorStop(0, '#0000'); gr.addColorStop(1, '#000a');
+  gr = g.createRadialGradient(W / 2, H / 2, 340, W / 2, H / 2, 640);
+  gr.addColorStop(0, '#0000'); gr.addColorStop(1, '#0007');
   g.fillStyle = gr; g.fillRect(0, 0, W, H);
 }
