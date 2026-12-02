@@ -71,7 +71,7 @@ export function drawPlayer() {
 }
 /** Le héros peint : debout, tourné vers sa visée, avec un léger rebond de marche. */
 function drawHeroArt(img: HTMLImageElement) {
-  const P = etat.P, sz = 46, bob = Math.abs(Math.sin(P.step)) * 2;
+  const P = etat.P, sz = 58, bob = Math.abs(Math.sin(P.step)) * 2;
   ctx.save(); ctx.translate(P.x, P.y - 6 - bob);
   if (Math.cos(P.aim) < 0) ctx.scale(-1, 1);
   ctx.drawImage(img, -sz / 2, -sz / 2, sz, sz);
