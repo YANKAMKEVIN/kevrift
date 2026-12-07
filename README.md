@@ -97,6 +97,18 @@ Types : `npm run types` (`tsc` en mode strict, `noUnusedLocals`, `noImplicitRetu
 `?graine=N` rend une plongée reproductible et `?turbo=N` l'accélère (utilisés par les tests). `?demo=N` règle le délai du mode démo en secondes (`?demo=0` le coupe ; il est coupé d'office avec `?graine`).
 Perf mobile : densité de pixels plafonnée à 2, boucle d'affichage et son arrêtés quand l'onglet est caché, listes d'entités filtrées sur place, particules recyclées, objets de forme fixe et petites fonctions que le moteur JavaScript optimise vite : une image de simulation alloue ~4,4 Ko (21 Ko en 1.3.0), d'où moins de passages du ramasse-miettes et d'à-coups sur téléphone (`npm run alloc`, garde-fou à 10 Ko dans les tests). Les polices (Chakra Petch, Unbounded, licence SIL OFL) sont embarquées dans `fonts/` : le jeu ne charge rien depuis un autre site.
 
+## Identité : « Géode »
+
+Le menu est un objet du monde du jeu : une géode fendue. Roche noire `#0B0E14`, cristal turquoise `#35E0D0`, améthyste `#C34BD6`, gangue ardoise `#2A3140`.
+
+- **Matière** : des éclats taillés. Chaque bouton, carte ou panneau est un polygone irrégulier avec une table plate (où se pose le texte) et une couronne de facettes éclairées d'en haut à gauche. Aucun coin arrondi, aucune lueur portée.
+- **Lettrage** : Syne (titres, bouton principal, noms gravés du HUD), Chakra Petch pour le texte courant et les chiffres ; les deux sont dans `fonts/`.
+- **Bouton** : une gemme. Le cristal turquoise plein pour l'action, la gangue ardoise pour le reste.
+- **Verbe** : « FENDRE » lance la plongée.
+- **Mouvement** : au repos, un reflet descend la druse de l'écran titre, pointe après pointe, puis fait le tour du bouton principal, facette après facette. Au survol, au focus ou au toucher, les facettes tournées vers la lumière s'allument. `prefers-reduced-motion` coupe le reflet au repos.
+
+`src/geode/taille.ts` (pur, testé par `tests/unit/taille.test.ts`) taille les éclats à partir d'une graine : même nom, même cristal, donc des captures stables. `src/geode/eclats.ts` pose contours et facettes sur la page (SVG décoratif, `aria-hidden`). `geode.css` porte la matière, `style.css` le socle. Le HUD, peint sur la toile, utilise les mêmes formes (`src/render/gemmes.ts`) : prismes de vie et de nova, gemmes d'esquive et de salles.
+
 ## Visuels
 
 Les 13 visuels du dossier `art/` ont été peints avec Codex (prompts dans `tools/art/prompts.json`) :
@@ -116,11 +128,11 @@ L'ancien format (`kevrift_cfg` et `kevrift_best`) est repris automatiquement une
 
 ```bash
 npm ci
-npm test            # types + unitaires + bot + construction + fumée (sources et dist) + plongée complète + commandes + menus + grille + captures
+npm test            # types + unitaires + bot + construction + fumée (sources et dist) + plongée complète + commandes + menus + grille + géode + captures
 npm run bot -- --parties 50   # le bot joue 50 plongées libres et 50 gardées
 ```
 
-- `npm run unit` (vitest, 496 tests, tous écrits en TypeScript strict) : génération des salles sur 40 graines, vagues et budgets, portails et progression des strates, combat (critiques, recul, combo, renvoi, bouclier, épines, dernier souffle, esquive, Nova), effet exact des 26 pouvoirs, tirage des cartes, phases et mort de l'Archonte, premier geste guidé, écran de fin (titres, cause de la chute, prochain cap), palette (contrastes, daltonisme), sauvegarde (migrations jusqu'à la v3, palmarès, carrière, données abîmées, stockage bloqué ou plein), déterminisme, glissement contre les murs (aucun saut, jamais dans un mur), chemin du bot, particules recyclées, mémoire allouée par image, règles d'architecture (simulation sans DOM, fichiers de moins de 400 lignes, tout en TypeScript sans `any`, tests compris, aucune ressource venue d'un autre site).
+- `npm run unit` (vitest, 522 tests, tous écrits en TypeScript strict) : génération des salles sur 40 graines, vagues et budgets, portails et progression des strates, combat (critiques, recul, combo, renvoi, bouclier, épines, dernier souffle, esquive, Nova), effet exact des 26 pouvoirs, tirage des cartes, phases et mort de l'Archonte, premier geste guidé, écran de fin (titres, cause de la chute, prochain cap), palette (contrastes, daltonisme), sauvegarde (migrations jusqu'à la v3, palmarès, carrière, données abîmées, stockage bloqué ou plein), déterminisme, glissement contre les murs (aucun saut, jamais dans un mur), chemin du bot, particules recyclées, mémoire allouée par image, règles d'architecture (simulation sans DOM, fichiers de moins de 400 lignes, tout en TypeScript sans `any`, tests compris, aucune ressource venue d'un autre site).
 - Empreinte (`tests/unit/empreinte.test.ts`) : un rejeu à commandes scriptées, dont l'état complet est haché à chaque image, et les bilans du bot sur 40 plongées doivent rester identiques bit pour bit (`tests/unit/empreinte.json`). Toute réécriture sans changement de règles doit la garder ; un changement voulu des règles la régénère avec `EMPREINTE_ECRIRE=1 npx vitest run tests/unit/empreinte.test.ts`.
 - `npm run bot` : un bot joue de vraies plongées sur la simulation, sans navigateur et sans tricher (il esquive, frappe, tire, choisit ses pouvoirs, achète, prend les portails). Il vérifie des invariants à chaque image. En mode gardé (PV remis au maximum), il doit battre l'Archonte à chaque graine.
 - `npm run smoke` (et `smoke:dist` sur la version construite) : le jeu joue tout seul sur ordinateur, iPhone SE et Pixel 7 couché ; échoue sur toute erreur console, un bouton hors écran, une page qui déborde ou une chute d'images/s.
@@ -129,6 +141,7 @@ npm run bot -- --parties 50   # le bot joue 50 plongées libres et 50 gardées
 
 - `npm run menus` : 67 vérifications : menus au clavier (flèches, Entrée, Échap, retour à la pause depuis ses sous-menus), curseurs de volume au clavier et à la manette, cartes et marchand sans souris, touches relâchées quand la fenêtre perd le focus, pause posée après un passage de salle, aide au doigt, et le mode démo (départ seul, bot qui joue, rien de sauvegardé, retour au titre par touche, clic, toucher, manette ou onglet caché, sans rien déclencher d'autre).
 - `npm run grille` : la grille de qualité des meilleurs jeux mobiles, au doigt sur téléphone couché (915 × 412) et petit téléphone (640 × 360) : un seul bouton d'action à l'accueil (au moins 240 × 52 px, centré à 73 % de la hauteur), un toucher avant de jouer, premier geste en moins de 10 s à travers la main fantôme, main disparue ensuite et après rechargement, contrastes des textes mesurés sur l'image réelle (4,5:1), cibles d'au moins 44 px, écran de fin en file avec la cause de la chute et relance en un toucher. Les règles de couleur (contrastes, daltonisme ΔE ≥ 10) sont aussi vérifiées en unitaire (`tests/unit/palette.test.ts`).
+- `npm run geode` : 72 vérifications de l'habillage sur ordinateur, téléphone couché et petit téléphone : chaque bouton, interrupteur, carte et panneau est un éclat taillé dont le centre reçoit le doigt, aucun coin arrondi, rien ne déborde, lettrage en Syne embarquée, tailles stables d'un chargement à l'autre, reflet au focus, reflet au repos coupé si l'on demande moins de mouvement.
 - `npm run captures` : 7 écrans (titre, aide, réglages, pause, cartes, marchand, fin) comparés image par image à `tests/captures/images/`, sur ordinateur et téléphone couché (@playwright/test, tolérance 0,2 %, sur `dist/` : `npm run build` avant). Après un changement visuel voulu : `npx playwright test --update-snapshots`, puis relire les images.
 
 Les tests de navigateur démarrent eux-mêmes Vite (ou servent `dist/` avec `SITE_DIR=dist`) sur un port libre entre 5200 et 5999.

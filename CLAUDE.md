@@ -27,7 +27,7 @@ npm test                     # tout
 npm run types                # tsc sur src/, tools/, tests/
 npm run unit                 # vitest
 npm run bot -- --parties 50  # le bot joue 50 plongées libres et 50 gardées
-npm run menus                # un test de navigateur (aussi : smoke, partie, commandes, captures)
+npm run menus                # un test de navigateur (aussi : smoke, partie, commandes, grille, geode, captures)
 SITE_DIR=dist npm run partie # sur la version construite
 ```
 
@@ -37,7 +37,8 @@ Options d'URL : `?graine=N` (plongée reproductible, coupe la démo), `?turbo=N`
 
 ```
 src/sim/      simulation pure : état, salles, combat, boss, pouvoirs, une image, bot (pilote)
-src/render/   canvas : toile et DPR, sol, héros, ennemis, HUD, écran titre
+src/render/   canvas : toile et DPR, sol, héros, ennemis, HUD (gemmes.ts : prismes et gemmes), écran titre
+src/geode/    habillage « Géode » : taille des éclats (pure), pose sur la page ; matière dans geode.css
 src/ui.ts     écrans DOM       src/input.ts  clavier, souris, manette, tactile
 src/demo.ts   mode démo        src/save.ts   sauvegarde versionnée     src/audio.ts  WebAudio
 tests/unit/   vitest           tests/*.ts    navigateur (Playwright) ; tests/captures/ (@playwright/test)
