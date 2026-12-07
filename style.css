@@ -24,11 +24,11 @@ h2{font:800 2.2em/1 Syne,sans-serif;margin:0 0 .15em;letter-spacing:-.01em}
 .sub{font-size:max(12px,1.05em);color:var(--mute);margin:0 0 .4em;max-width:34em}
 .row{display:flex;gap:.8em;flex-wrap:wrap;justify-content:center}
 .best{font-size:max(11px,.95em);min-height:1.2em}
-/* accueil : la paroi de la géode à gauche (titre, récit, boutons), la Faille peinte dans l'ouverture à droite.
+/* accueil (paroi assez large pour que les boutons gardent ~20 px de marge, quel que soit le rendu des polices) : la paroi de la géode à gauche (titre, récit, boutons), la Faille peinte dans l'ouverture à droite.
    Le bouton principal est sous le pouce, à 73 % de la hauteur ; les deux autres, discrets, dessous. */
 #oTitle{padding:0}
 #oTitle.on{display:block}
-.paroi{position:absolute;inset:0 auto 0 0;width:max(46%,330px);padding:1.9em 2em 0 2.6em;display:flex;flex-direction:column;align-items:flex-start;gap:.55em;text-align:left}
+.paroi{position:absolute;inset:0 auto 0 0;width:max(46%,352px);padding:1.9em 2em 0 2.6em;display:flex;flex-direction:column;align-items:flex-start;gap:.55em;text-align:left}
 .paroi .sub{max-width:24em;margin:0}
 .paroi .row{position:absolute;left:2.6em;right:1em;justify-content:flex-start;flex-wrap:nowrap;transform:translateY(-50%)}
 .paroi .row.go{top:73%}
