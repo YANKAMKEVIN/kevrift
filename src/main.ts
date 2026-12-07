@@ -28,7 +28,7 @@ configureDemo(Q);
 // visuels peints : le sol de la salle en cours est redessiné dès qu'ils arrivent
 loadArt().then(n => { if (etat.room) drawFloor(); hook.art = n; });
 // polices embarquées : le canevas (HUD, portails) ne les demande pas lui-même, on les charge tout de suite
-for (const f of ["500 12px 'Chakra Petch'", "700 12px 'Chakra Petch'", '900 15px Unbounded']) document.fonts?.load(f).catch(() => {});
+for (const f of ["500 12px 'Chakra Petch'", "700 12px 'Chakra Petch'", '800 15px Syne']) document.fonts?.load(f).catch(() => {});
 addEventListener('resize', resize);
 resize();
 

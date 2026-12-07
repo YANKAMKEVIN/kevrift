@@ -58,9 +58,9 @@ try {
   check(true, `appli ouverte et écran titre affiché en ${((Date.now() - t0) / 1000).toFixed(1)} s`);
   // Pas de démo de l'écran titre pendant le parcours (elle se lance après un moment sans toucher l'écran).
   await page.evaluate(() => { window.__kev.demo.delay = 0; });
-  await page.evaluate(() => Promise.all(["700 20px 'Chakra Petch'", '900 20px Unbounded'].map((f) => document.fonts.load(f))).then(() => document.fonts.ready)).catch(() => {});
+  await page.evaluate(() => Promise.all(["700 20px 'Chakra Petch'", '800 20px Syne'].map((f) => document.fonts.load(f))).then(() => document.fonts.ready)).catch(() => {});
   check(
-    await page.evaluate(() => ['Chakra Petch', 'Unbounded'].every((n) => [...document.fonts].some((f) => f.family.replace(/["']/g, '') === n && f.status === 'loaded'))),
+    await page.evaluate(() => ['Chakra Petch', 'Syne'].every((n) => [...document.fonts].some((f) => f.family.replace(/["']/g, '') === n && f.status === 'loaded'))),
     'polices embarquées chargées (hors ligne)',
   );
   check(await page.evaluate(() => window.Capacitor?.isNativePlatform() && document.documentElement.classList.contains('natif')), 'pont natif Capacitor actif');

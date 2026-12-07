@@ -5,30 +5,33 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>KEVRIFT</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="geode.css">
 </head>
 <body>
 <div id="stage">
   <canvas id="cv"></canvas>
   <div id="touch">
     <div id="joy"><i></i></div>
-    <div class="tb" id="tAtk">LAME</div>
-    <div class="tb" id="tDash">ESQUIVE</div>
-    <div class="tb" id="tShot">RUNE</div>
-    <div class="tb" id="tNova">NOVA</div>
-    <div class="tb" id="tPause">II</div>
+    <div class="tb" id="tAtk" data-eclat="jeton">LAME</div>
+    <div class="tb" id="tDash" data-eclat="jeton">ESQUIVE</div>
+    <div class="tb" id="tShot" data-eclat="jeton">RUNE</div>
+    <div class="tb" id="tNova" data-eclat="jeton">NOVA</div>
+    <div class="tb" id="tPause" data-eclat="jeton">II</div>
   </div>
 
   <div class="ov on" id="oTitle">
-    <h1 class="logo"><i>KEV</i>RIFT</h1>
-    <p class="sub">Plonge dans la Faille. Traverse trois strates de cristal vivant, deviens plus fort à chaque salle et brise l'Archonte qui garde le fond.</p>
-    <div class="best" id="best"></div>
-    <div class="best career" id="career"></div>
-    <div class="row go">
-      <button class="btn big" id="bPlay">JOUER</button>
-    </div>
-    <div class="row aux">
-      <button class="btn ghost" id="bHelp">COMMENT JOUER</button>
-      <button class="btn ghost" id="bSetT">RÉGLAGES</button>
+    <div class="paroi" data-druse>
+      <h1 class="logo" aria-label="KEVRIFT"><i>KEV</i><i>RIFT</i></h1>
+      <p class="sub">Plonge dans la Faille. Traverse trois strates de cristal vivant, deviens plus fort à chaque salle et brise l'Archonte qui garde le fond.</p>
+      <div class="best" id="best"></div>
+      <div class="best career" id="career"></div>
+      <div class="row go">
+        <button class="btn big" id="bPlay" data-eclat="bouton">FENDRE</button>
+      </div>
+      <div class="row aux">
+        <button class="btn ghost" id="bHelp" data-eclat="bouton">COMMENT JOUER</button>
+        <button class="btn ghost" id="bSetT" data-eclat="bouton">RÉGLAGES</button>
+      </div>
     </div>
     <div class="best ver" id="ver"></div>
   </div>
@@ -36,12 +39,12 @@
   <div class="ov" id="oHelp">
     <h2>Comment jouer</h2>
     <div class="help">
-      <div class="kb"><h3>Clavier et souris</h3><p><kbd>ZQSD</kbd> / <kbd>WASD</kbd> / flèches : bouger</p><p>Souris : viser</p><p>Clic gauche / <kbd>J</kbd> : lame</p><p>Clic droit / <kbd>K</kbd> : rune</p><p><kbd>Espace</kbd> / <kbd>Maj</kbd> : esquive</p><p><kbd>E</kbd> : Nova</p><p><kbd>Échap</kbd> : pause</p></div>
-      <div class="tact"><h3>Au doigt</h3><p>Pouce gauche : pose-le et glisse pour bouger</p><p>Visée automatique sur l'ennemi le plus proche</p><p><kbd>LAME</kbd> : tiens-la pour enchaîner les coups</p><p><kbd>RUNE</kbd> : tir</p><p><kbd>ESQUIVE</kbd> : esquive</p><p><kbd>NOVA</kbd> : quand le bouton brille</p><p><kbd>II</kbd> : pause</p></div>
-      <div><h3>Manette</h3><p>Stick gauche : bouger</p><p>Stick droit : viser (sinon visée auto)</p><p><kbd>X</kbd> / <kbd>RT</kbd> : lame</p><p><kbd>Y</kbd> / <kbd>LT</kbd> : rune</p><p><kbd>A</kbd> / <kbd>RB</kbd> : esquive</p><p><kbd>B</kbd> / <kbd>LB</kbd> : Nova</p><p><kbd>Start</kbd> : pause</p></div>
-      <div><h3>Astuces</h3><p>Ta lame <b>renvoie les projectiles</b> ennemis : frappe-les au bon moment.</p><p>L'esquive te rend intouchable un court instant.</p><p>Chaque coup charge la <b>Nova</b> : une onde qui balaie tout l'écran.</p><p>Après chaque salle, choisis une amélioration puis un portail.</p></div>
+      <div class="kb" data-eclat="dalle"><h3>Clavier et souris</h3><p><kbd>ZQSD</kbd> / <kbd>WASD</kbd> / flèches : bouger</p><p>Souris : viser</p><p>Clic gauche / <kbd>J</kbd> : lame</p><p>Clic droit / <kbd>K</kbd> : rune</p><p><kbd>Espace</kbd> / <kbd>Maj</kbd> : esquive</p><p><kbd>E</kbd> : Nova</p><p><kbd>Échap</kbd> : pause</p></div>
+      <div class="tact" data-eclat="dalle"><h3>Au doigt</h3><p>Pouce gauche : pose-le et glisse pour bouger</p><p>Visée automatique sur l'ennemi le plus proche</p><p><kbd>LAME</kbd> : tiens-la pour enchaîner les coups</p><p><kbd>RUNE</kbd> : tir</p><p><kbd>ESQUIVE</kbd> : esquive</p><p><kbd>NOVA</kbd> : quand le bouton brille</p><p><kbd>II</kbd> : pause</p></div>
+      <div data-eclat="dalle"><h3>Manette</h3><p>Stick gauche : bouger</p><p>Stick droit : viser (sinon visée auto)</p><p><kbd>X</kbd> / <kbd>RT</kbd> : lame</p><p><kbd>Y</kbd> / <kbd>LT</kbd> : rune</p><p><kbd>A</kbd> / <kbd>RB</kbd> : esquive</p><p><kbd>B</kbd> / <kbd>LB</kbd> : Nova</p><p><kbd>Start</kbd> : pause</p></div>
+      <div data-eclat="dalle"><h3>Astuces</h3><p>Ta lame <b>renvoie les projectiles</b> ennemis : frappe-les au bon moment.</p><p>L'esquive te rend intouchable un court instant.</p><p>Chaque coup charge la <b>Nova</b> : une onde qui balaie tout l'écran.</p><p>Après chaque salle, choisis une amélioration puis un portail.</p></div>
     </div>
-    <button class="btn" id="bHelpBack">RETOUR</button>
+    <button class="btn" id="bHelpBack" data-eclat="bouton">RETOUR</button>
   </div>
 
   <div class="ov" id="oSet">
@@ -49,10 +52,10 @@
     <div class="set">
       <label for="vMus">Musique</label><input type="range" id="vMus" min="0" max="100" value="70">
       <label for="vSfx">Effets sonores</label><input type="range" id="vSfx" min="0" max="100" value="80">
-      <span>Secousses de l'écran</span><button class="tg on" id="tgShake">OUI</button>
-      <span>Lueur intense</span><button class="tg on" id="tgGlow">OUI</button>
+      <span>Secousses de l'écran</span><button class="tg on" id="tgShake" data-eclat="jeton" aria-pressed="true"><span class="lib">OUI</span></button>
+      <span>Lueur intense</span><button class="tg on" id="tgGlow" data-eclat="jeton" aria-pressed="true"><span class="lib">OUI</span></button>
     </div>
-    <button class="btn" id="bSetBack">RETOUR</button>
+    <button class="btn" id="bSetBack" data-eclat="bouton">RETOUR</button>
   </div>
 
   <div class="ov clear" id="oChoice">
@@ -66,12 +69,12 @@
     <h2>Pause</h2>
     <div class="upl" id="pUps"></div>
     <div class="row">
-      <button class="btn big" id="bResume">REPRENDRE</button>
+      <button class="btn big" id="bResume" data-eclat="bouton">REPRENDRE</button>
     </div>
     <div class="row">
-      <button class="btn ghost" id="bSetP">RÉGLAGES</button>
-      <button class="btn ghost" id="bHelpP">COMMANDES</button>
-      <button class="btn ghost" id="bQuit">ABANDONNER</button>
+      <button class="btn ghost" id="bSetP" data-eclat="bouton">RÉGLAGES</button>
+      <button class="btn ghost" id="bHelpP" data-eclat="bouton">COMMANDES</button>
+      <button class="btn ghost" id="bQuit" data-eclat="bouton">ABANDONNER</button>
     </div>
   </div>
 
@@ -89,8 +92,8 @@
     <div class="upl file" id="endUps" style="--i:3"></div>
     <p class="next file" id="endN" style="--i:4"></p>
     <div class="row">
-      <button class="btn big" id="bAgain">REJOUER</button>
-      <button class="btn ghost" id="bMenu">MENU</button>
+      <button class="btn big" id="bAgain" data-eclat="bouton"><span class="lib">REJOUER</span></button>
+      <button class="btn ghost" id="bMenu" data-eclat="bouton">MENU</button>
     </div>
   </div>
 </div>

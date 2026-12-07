@@ -1,0 +1,158 @@
+/* GÉODE : la matière de l'interface. Tout panneau, tout bouton est un éclat taillé (contour et facettes posés par
+   src/geode/eclats.ts) : une table plate qui porte le texte, une couronne de facettes éclairées d'en haut à gauche.
+   Aucune pilule, aucun coin arrondi, aucune lueur : c'est la taille qui fait le cristal.
+   Au toucher / survol / focus, les facettes tournées vers la lumière s'allument ; au repos, un reflet glisse de facette
+   en facette (druse du titre, puis bouton principal). */
+
+/* ---------- éclat : facettes et tons ---------- */
+.eclat{isolation:isolate;
+  --t0:#121722;--t1:#1a202d;--t2:#2a3140;--t3:#364157;--t4:#45526e;--table:#161b27;--arete:#0b0e14;--feu:var(--cristal)}
+.taille{position:absolute;inset:0;width:100%;height:100%;z-index:-1;pointer-events:none;overflow:visible}
+.taille polygon{stroke:var(--arete);stroke-width:1;stroke-opacity:.5;vector-effect:non-scaling-stroke;transition:fill .12s}
+.taille .t0{fill:var(--t0)}.taille .t1{fill:var(--t1)}.taille .t2{fill:var(--t2)}.taille .t3{fill:var(--t3)}.taille .t4{fill:var(--t4)}
+.taille .table{fill:var(--table)}
+/* cristal turquoise : l'action principale */
+.eclat.big,.tg.on,.tb.dn{--t0:#0e8a83;--t1:#1bb0a5;--t2:#35e0d0;--t3:#86f2e7;--t4:#dcfffb;--table:#35e0d0;--arete:#0a5f5a;--feu:#fff}
+/* le reflet : les facettes tournées vers la lumière s'allument, la table s'éclaircit */
+button.eclat:is(:hover,:focus-visible) .t4{fill:var(--feu)}
+button.eclat:is(:hover,:focus-visible) .t3{fill:color-mix(in srgb,var(--feu) 55%,var(--t3))}
+button.eclat:is(:hover,:focus-visible) .table{fill:color-mix(in srgb,var(--table) 82%,#fff)}
+button.eclat:focus-visible .table{stroke:var(--feu);stroke-width:2;stroke-opacity:1}
+button.eclat:active .f{fill:var(--feu)}
+@keyframes reflet{0%,7%,100%{fill-opacity:1}3.5%{fill-opacity:.25}}
+@keyframes eclair{0%,6%,100%{opacity:0}3%{opacity:.9}}
+
+/* ---------- boutons ---------- */
+.btn{all:unset;cursor:pointer;position:relative;isolation:isolate;box-sizing:border-box;display:inline-flex;align-items:center;justify-content:center;
+  font:700 max(12px,1.05em) 'Chakra Petch',sans-serif;letter-spacing:.06em;white-space:nowrap;padding:.65em 2em;min-height:44px;color:var(--ink);transition:transform .12s,color .12s}
+.btn:is(:hover,:focus-visible){transform:translate(1px,-2px);color:#fff}
+/* une seule couleur d'action : le bouton principal est un cristal plein, les autres restent de la gangue */
+.btn.big{font:800 max(18px,1.3em) Syne,sans-serif;letter-spacing:.01em;padding:.7em 2.2em;min-width:240px;min-height:52px;background-color:var(--cristal);color:var(--roche)}
+.btn.big:is(:hover,:focus-visible){color:var(--roche)}
+.btn.big .taille{background:#0e8a83}
+/* reflet au repos : il parcourt la couronne du bouton principal, facette après facette */
+.btn.big .f{animation:reflet 6.5s linear infinite;animation-delay:calc(var(--depart,0s) + var(--k) * .13s)}
+#bPlay{--depart:2.3s}
+
+/* ---------- accueil : paroi de roche, druse, lettrage facetté ---------- */
+.paroi{background:
+  linear-gradient(152deg,#0000 calc(34% - 1px),#35e0d02e 34%,#0000 calc(34% + 1px)),
+  linear-gradient(24deg,#0000 calc(27% - 1px),#c34bd626 27%,#0000 calc(27% + 1px)),
+  linear-gradient(152deg,#131824 0 34%,#0000 34%),
+  linear-gradient(24deg,#0f131c 0 27%,#0000 27%),
+  linear-gradient(198deg,#0000 0 58%,#10151f 58% 83%,#0000 83%),var(--roche)}
+.druse{position:absolute;left:calc(100% - 1px);top:0;width:4.6em;height:100%;pointer-events:none;overflow:visible}
+.druse .cr.claire{fill:#35e0d0}.druse .cr.sombre{fill:#12998f}
+.druse .am.claire{fill:#c34bd6}.druse .am.sombre{fill:#7c2a8b}
+.druse .ga.claire{fill:#2a3140}.druse .ga.sombre{fill:#161b27}
+.druse .p{stroke:var(--roche);stroke-width:1;vector-effect:non-scaling-stroke}
+/* le reflet descend la druse, pointe après pointe, avant de passer sur le bouton */
+.druse .claire:not(.ga){animation:reflet 6.5s linear infinite;animation-delay:calc(var(--k) * .15s)}
+.logo{color:var(--cristal);background:linear-gradient(112deg,#dcfffb 0 17%,#35e0d0 17% 39%,#86f2e7 39% 52%,#1bb0a5 52% 71%,#c34bd6 71% 86%,#eaa9f4 86%);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent}
+.logo i{letter-spacing:-.02em}
+.paroi .sub{color:#c6d2e2;padding-left:.9em;border-left:2px solid var(--gangue)}
+.best{color:var(--lilas);font-weight:700}
+.best:not(:empty)::before{content:'';display:inline-block;width:.62em;height:.62em;margin-right:.55em;background:currentColor;clip-path:polygon(50% 0,100% 45%,62% 100%,0 60%)}
+.best.career{color:var(--mute);font-weight:500;font-size:max(10px,.8em)}
+#oTitle .ver{color:var(--mute);font-weight:500;padding:.5em .9em .45em 1.5em;background:linear-gradient(118deg,#1a202d 0 1.1em,var(--roche) 1.1em);clip-path:polygon(0 100%,.9em 22%,2.2em 0,100% 0,100% 100%)}
+#oTitle .ver::before{display:none}
+
+/* ---------- dalles : aide, réglages, pause, fin ---------- */
+.ov{background:#0b0e14b8}
+#oTitle{background:none}
+.ov.clear{background:linear-gradient(#0b0e14d9,#0b0e1480 45%,#0b0e14d9)}
+.ov:not(#oTitle,.clear)::before,.ov:not(#oTitle,.clear)::after{content:'';position:absolute;z-index:-1;pointer-events:none;clip-path:polygon(var(--coupe))}
+/* le liseré : de la gangue, avec quelques cristaux qui affleurent */
+.ov:not(#oTitle,.clear)::before{inset:calc(var(--my) - 4px) calc(var(--mx) - 4px);background:linear-gradient(97deg,#35e0d0 0 9%,#3a465c 9% 33%,#c34bd6 33% 39%,#4a5874 39% 68%,#35e0d0 68% 74%,#3a465c 74%)}
+.ov:not(#oTitle,.clear)::after{inset:var(--my) var(--mx);background:
+  linear-gradient(146deg,#0000 calc(22% - 1px),#35e0d024 22%,#0000 calc(22% + 1px)),
+  linear-gradient(146deg,#131824 0 22%,#0000 22%),
+  linear-gradient(-28deg,#10141d 0 26%,#0000 26%),
+  linear-gradient(205deg,#0000 0 64%,#0f131b 64% 86%,#0000 86%),var(--roche)}
+#oHelp{--mx:4%;--my:4%;--coupe:0 11%,3.5% 0,64% 0,67% 2.5%,100% 1%,100% 86%,97% 100%,31% 100%,28% 97.5%,1.5% 99%}
+#oSet{--mx:19%;--my:8%;--coupe:2% 0,58% 1.5%,61% 0,100% 7%,98.5% 91%,93% 100%,24% 98%,6% 100%,0 88%,1% 9%}
+#oPause{--mx:15%;--my:9%;--coupe:0 4%,7% 0,71% 0,74% 3.5%,97% 2%,100% 16%,100% 93%,95% 100%,38% 98%,3% 100%,1.2% 62%}
+#oEnd{--mx:7%;--my:3.5%;--coupe:1% 2%,26% 0,29% 2.2%,95% 0,100% 9%,99% 97%,72% 100%,69% 98%,5% 100%,0 90%}
+h2{color:var(--ink)}
+h2::before,h2::after{content:'';display:inline-block;width:.34em;height:.5em;margin:0 .5em .06em;background:var(--cristal);clip-path:polygon(50% 0,100% 40%,60% 100%,0 55%)}
+h2::after{background:var(--amethyste);clip-path:polygon(40% 0,100% 55%,50% 100%,0 42%)}
+h2.red{color:var(--lilas)}h2.red::before{background:var(--amethyste)}
+h2.gold{color:#86f2e7}h2.gold::after{background:var(--cristal)}
+.next{color:var(--lilas)}
+
+/* aide : quatre éclats de gangue */
+.help .eclat{position:relative;padding:1.1em 1.3em 1.2em 1.5em;--table:#1a202d;--t2:#232a38}
+.help h3{margin:0 0 .45em;font:800 1.05em Syne,sans-serif;color:var(--cristal)}
+.help p{margin:.2em 0;color:#d5e0ec}
+kbd{font:700 .92em 'Chakra Petch',sans-serif;background:var(--roche);padding:.05em .45em;color:#fff;clip-path:polygon(.3em 0,100% 0,100% 70%,calc(100% - .3em) 100%,0 100%,0 30%)}
+
+/* réglages : veines de cristal et gemmes à deux états */
+.set input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:44px;margin:0;background:none;cursor:pointer}
+.set input[type=range]::-webkit-slider-runnable-track{height:8px;background:linear-gradient(100deg,#0000 0 4px,#35e0d0 4px 12%,#1bb0a5 12% 47%,#86f2e7 47% 55%,#12998f 55% calc(100% - 4px),#0000 calc(100% - 4px))}
+.set input[type=range]::-moz-range-track{height:8px;background:#1bb0a5}
+.set input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:30px;margin-top:-11px;background:linear-gradient(118deg,#fff 0 38%,#dcfffb 38% 62%,#86f2e7 62%);clip-path:polygon(50% 0,100% 34%,72% 100%,22% 100%,0 40%)}
+.set input[type=range]::-moz-range-thumb{width:22px;height:30px;border:0;border-radius:0;background:#dcfffb}
+.set input[type=range]:focus-visible{outline:2px solid var(--cristal);outline-offset:2px}
+.tg{all:unset;cursor:pointer;position:relative;isolation:isolate;box-sizing:border-box;display:grid;place-items:center;justify-self:start;min-width:5.4em;min-height:44px;padding:.3em 1.2em;font-weight:700;letter-spacing:.08em;color:var(--mute)}
+.tg.on{color:var(--roche)}
+
+/* cartes de pouvoir : des cristaux dressés, teintés par leur rareté */
+.card{all:unset;cursor:pointer;position:relative;isolation:isolate;box-sizing:border-box;width:12.5em;min-height:15.5em;padding:1.5em 1.5em 1.3em;display:flex;flex-direction:column;align-items:center;gap:.5em;text-align:center;transition:transform .14s;animation:cardIn .35s backwards;
+  --t0:color-mix(in srgb,var(--rc) 22%,#0b0e14);--t1:color-mix(in srgb,var(--rc) 38%,#0b0e14);--t2:color-mix(in srgb,var(--rc) 58%,#0b0e14);--t3:color-mix(in srgb,var(--rc) 82%,#0b0e14);--t4:color-mix(in srgb,var(--rc) 78%,#fff);--table:#121722;--feu:#fff}
+.card:nth-child(2){animation-delay:.07s}.card:nth-child(3){animation-delay:.14s}.card:nth-child(4){animation-delay:.21s}
+@keyframes cardIn{from{transform:translateY(1.5em) scale(.92);opacity:0}}
+.card:is(:hover,:focus-visible){transform:translateY(-.5em)}
+button.card:is(:hover,:focus-visible) .table{fill:color-mix(in srgb,var(--rc) 13%,#121722)}
+.card .ic{width:3.4em;height:3.4em;color:var(--rc)}
+.card .rar{font-size:max(9px,.72em);font-weight:700;color:var(--rc);letter-spacing:.14em}
+.card b{font:800 1.12em/1.15 Syne,sans-serif}
+.card p{margin:0;font-size:max(10px,.95em);color:#d5e0ec;line-height:1.3}
+.card .lv{margin-top:auto;font-size:max(9px,.8em);color:var(--mute)}
+.card .price{margin-top:auto;font:700 1.1em 'Chakra Petch';color:var(--cristal)}
+.card.poor{filter:grayscale(.85) brightness(.72)}
+/* trop cher : dit en toutes lettres, pas seulement par la couleur éteinte */
+.card.poor .price::before{content:'Trop cher · '}
+.card.sold{visibility:hidden}
+
+/* bilan de fin : six petites facettes ; pouvoirs : des esquilles */
+.stats div{display:flex;flex-direction:column;padding:.45em 1.5em .5em;background:linear-gradient(112deg,#1a202d 0 14%,#161b27 14% 82%,#222938 82%);clip-path:polygon(0 18%,7% 0,100% 0,100% 74%,94% 100%,0 100%)}
+.stats div:nth-child(even){clip-path:polygon(0 0,91% 0,100% 30%,100% 100%,5% 100%,0 80%);background:linear-gradient(-68deg,#222938 0 12%,#161b27 12% 85%,#1a202d 85%)}
+.stats div:nth-child(3n){clip-path:polygon(4% 0,100% 0,100% 100%,9% 100%,0 66%,0 22%)}
+.stats b{font:700 1.6em/1.1 'Chakra Petch',sans-serif;color:var(--cristal);font-variant-numeric:tabular-nums}
+.stats small{color:var(--mute);font-size:max(10px,.85em)}
+.upl span{padding:.25em .9em .25em .8em;color:var(--rc);background:linear-gradient(105deg,var(--rc) 0 .3em,#161b27 .3em);clip-path:polygon(0 0,calc(100% - .5em) 0,100% 45%,calc(100% - .35em) 100%,0 100%)}
+.upl span:nth-child(even){clip-path:polygon(0 0,100% 0,calc(100% - .5em) 100%,0 100%)}
+
+/* ---------- bandeau de démo, consigne du premier geste, écran « tourne ton appareil » ---------- */
+#demoTag{padding:.5em 1.6em .5em 1.9em;font:700 max(11px,.95em) 'Chakra Petch',sans-serif;letter-spacing:.08em;color:var(--ink);background:linear-gradient(105deg,var(--cristal) 0 .7em,#0b0e14f2 .7em);clip-path:polygon(0 35%,.8em 0,100% 0,calc(100% - .9em) 100%,.3em 100%);animation:demoPulse 2.4s ease-in-out infinite}
+@keyframes demoPulse{50%{opacity:.55}}
+#guideTxt{padding:.6em 1.5em .6em 1.9em;font:700 max(14px,1.05em) 'Chakra Petch',sans-serif;color:var(--ink);background:linear-gradient(108deg,var(--cristal) 0 .6em,#12998f .6em 1em,#0b0e14f2 1em);clip-path:polygon(0 38%,.8em 0,100% 0,100% 58%,calc(100% - .9em) 100%,.25em 100%)}
+#rot{color:var(--ink);font-weight:700;background:
+  linear-gradient(152deg,#131824 0 30%,#0000 30%),linear-gradient(24deg,#0f131c 0 24%,#0000 24%),
+  linear-gradient(200deg,#0000 0 76%,#35e0d0 76% 78%,#12998f 78% 80.5%,#c34bd6 80.5% 81.5%,#10151f 81.5%),var(--roche)}
+/* le téléphone, taillé comme un cristal, bascule à l'horizontale */
+#rot{align-content:center;gap:1.8em}
+#rot::before{content:'';justify-self:center;width:3.6em;height:6em;background:linear-gradient(118deg,#dcfffb 0 22%,#35e0d0 22% 58%,#1bb0a5 58% 80%,#0e8a83 80%);
+  clip-path:polygon(22% 0,78% 0,100% 14%,100% 86%,78% 100%,22% 100%,0 86%,0 14%);animation:bascule 2.8s cubic-bezier(.6,0,.3,1) infinite}
+@keyframes bascule{0%,30%{transform:rotate(0)}55%,85%{transform:rotate(-90deg)}100%{transform:rotate(0)}}
+
+/* ---------- commandes tactiles : des gemmes translucides ---------- */
+.tb{font:700 max(10px,.85em) 'Chakra Petch',sans-serif;color:#fff;--t0:#1f2634;--t1:#2a3140;--t2:#3a465c;--t3:#55627e;--t4:#7c8aa8;--table:#232a38}
+.tb .taille{opacity:.74}
+.tb.dn .taille{opacity:.9}
+.tb.dn{color:var(--roche)}
+/* Nova prête : la gemme vire à l'améthyste, et un éclat blanc se pose au-dessus du mot (lisible sans la couleur) */
+#tNova.rdy{--t0:#5d2068;--t1:#86309a;--t2:#c34bd6;--t3:#e08fee;--t4:#f8dcfc;--table:#a53bb7}
+#tNova.rdy .taille{opacity:.92}
+#tNova.rdy::after{content:'';position:absolute;top:16%;left:50%;width:.7em;height:.7em;margin-left:-.35em;background:#fff;clip-path:polygon(50% 0,100% 45%,60% 100%,0 58%)}
+#joy{background:#2a314066;clip-path:polygon(30% 0,72% 3%,100% 31%,96% 72%,68% 100%,27% 96%,0 67%,4% 28%)}
+#joy i{background:linear-gradient(120deg,#dcfffb 0 30%,#35e0d0 30% 66%,#12998f 66%);clip-path:polygon(50% 0,100% 38%,78% 100%,20% 94%,0 34%)}
+
+@media (prefers-reduced-motion:reduce){
+  .card,#demoTag,.btn.big .f,.druse .claire,#rot::before{animation:none!important}
+  .btn,.card,.taille polygon{transition:none}
+}
+/* grand écran : la dalle se resserre sur son contenu (sur téléphone, les tailles minimales du texte prennent plus de place) */
+@media (min-width:1000px) and (min-height:560px){#oPause{--mx:17%;--my:19%}#oSet{--mx:22%;--my:14%}}
+/* téléphone couché : la dalle de pause descend sous le HUD (vie, Nova) au lieu de le recouvrir */
+@media (max-height:500px){#oPause{--my:13.5%}}

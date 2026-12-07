@@ -14,6 +14,7 @@ import type { Up } from './sim/ups.ts';
 import type { Stats } from './save.ts';
 import { againLabel, causeOf, endTitle, nextReward, performanceLine } from './praise.ts';
 import type { Cause } from './praise.ts';
+import { habiller, habillerPage, libelle } from './geode/eclats.ts';
 
 function cardHTML(u: Up, extra = '') {
   const lv = game.taken[u.id] || 0;
@@ -25,8 +26,8 @@ function showChoice() {
   $('chTitle').textContent = def ? 'Récompense du défi' : 'Choisis ton pouvoir';
   $('chSub').textContent = def ? 'Le défi est vaincu : les pouvoirs rares se montrent plus souvent.' : 'Une seule amélioration. Elle durera jusqu\'à la fin de la plongée.';
   const box = $('cards'); box.innerHTML = '';
-  ups.forEach(u => {
-    const b = document.createElement('button'); b.className = 'card'; b.style.setProperty('--rc', RAR[u.r].c); b.innerHTML = cardHTML(u);
+  ups.forEach((u, i) => {
+    const b = document.createElement('button'); b.className = 'card'; b.style.setProperty('--rc', RAR[u.r].c); b.innerHTML = cardHTML(u); habiller(b, 'carte', 'pouvoir-' + i);
     b.onclick = () => { takeUp(u); showOv(null); game.state = 'play'; openPortals(); };
     box.appendChild(b);
   });
@@ -45,10 +46,11 @@ function showShop() {
     $('chSub').textContent = 'Tu as ' + game.shards + ' éclats. Achète autant que tu peux, puis continue.';
     [...box.children].forEach((b, i) => b.classList.toggle('poor', items[i].p > game.shards));
   };
-  items.forEach(it => {
+  items.forEach((it, i) => {
     const b = document.createElement('button'); b.className = 'card';
     if (it.heal) { b.style.setProperty('--rc', '#6dffb0'); b.innerHTML = `<span class="rar">SOIN</span>${svgIcon('heal')}<b>Fiole de Lumière</b><p>Rend 40 PV</p><span class="price">${it.p} éclats</span>`; }
     else { b.style.setProperty('--rc', RAR[it.u.r].c); b.innerHTML = cardHTML(it.u, `<span class="price">${it.p} éclats</span>`); }
+    habiller(b, 'carte', 'etal-' + i);
     b.onclick = () => {
       if (it.p > game.shards) { AU.play('warn'); return; }
       game.shards -= it.p; AU.play('buy');
@@ -58,7 +60,7 @@ function showShop() {
     };
     box.appendChild(b);
   });
-  $('chRow').innerHTML = '<button class="btn" id="bLeave">CONTINUER</button>';
+  $('chRow').innerHTML = '<button class="btn" id="bLeave">CONTINUER</button>'; habiller($('bLeave'), 'bouton', 'bLeave');
   $('bLeave').onclick = () => { showOv(null); game.state = 'play'; openPortals(); };
   refresh();
   game.state = 'choice'; showOv('oChoice');
@@ -108,7 +110,7 @@ function endRun(won: boolean) {
   $('endT').className = 'file ' + (won ? 'gold' : 'red');
   $('endS').textContent = performanceLine(c, bilan);
   $('endN').textContent = nextReward(c, bilan, avant, record);
-  $('bAgain').textContent = againLabel(c);
+  libelle($('bAgain'), againLabel(c));
   showBest();
   showOv('oEnd');
 }
@@ -123,6 +125,7 @@ function careerText(c: Stats) {
   const deep = c.deepest >= 3 ? 'Archonte atteint' : 'strate ' + ROMAN[c.deepest] + ' atteinte';
   return `${nf(c.runs)} plongée${c.runs > 1 ? 's' : ''} · ${nf(c.wins)} victoire${c.wins > 1 ? 's' : ''} · ${nf(c.kills)} ennemis vaincus · ${deep}`;
 }
+habillerPage();
 showBest();
 // une plongée finie dans un autre onglet : record et carrière à jour sur l'écran titre
 addEventListener('storage', e => { if (e.key === KEY && syncFrom(save, browserStore())) showBest(); });
@@ -142,7 +145,7 @@ vMus.value = String(CFG.mus);
 vSfx.value = String(CFG.sfx);
 vMus.oninput = () => { CFG.mus = +vMus.value; persist(); AU.vol(); };
 vSfx.oninput = () => { CFG.sfx = +vSfx.value; persist(); AU.vol(); AU.play('hit'); };
-function tg(id: string, key: 'shake'|'glow') { const el = $(id); const upd = () => { el.classList.toggle('on', CFG[key]); el.textContent = CFG[key] ? 'OUI' : 'NON'; }; upd(); el.onclick = () => { CFG[key] = !CFG[key]; persist(); upd(); }; }
+function tg(id: string, key: 'shake'|'glow') { const el = $(id); const upd = () => { el.classList.toggle('on', CFG[key]); el.setAttribute('aria-pressed', String(CFG[key])); libelle(el, CFG[key] ? 'OUI' : 'NON'); }; upd(); el.onclick = () => { CFG[key] = !CFG[key]; persist(); upd(); }; }
 tg('tgShake', 'shake');
 tg('tgGlow', 'glow');
 setInterval(() => { if (!document.hidden) $('tNova').classList.toggle('rdy', etat.P.nova >= 100); }, 150);

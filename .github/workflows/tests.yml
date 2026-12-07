@@ -57,6 +57,8 @@ jobs:
       - run: npm run menus
       - name: Grille top 10 (accueil, premier geste guidé, contrastes, cibles, fin de plongée)
         run: npm run grille
+      - name: Habillage Géode (éclats taillés, lettrage, reflets, rien d'arrondi ni qui déborde)
+        run: npm run geode
       - name: Captures de référence (écrans comparés image par image)
         run: npm run captures
       - name: Captures
