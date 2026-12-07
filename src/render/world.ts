@@ -124,7 +124,7 @@ function drawPortal(p: Portal) {
   ctx.restore();
   ctx.globalAlpha = op;
   ctx.textAlign = 'center';
-  ctx.font = "800 15px Unbounded,sans-serif"; ctx.fillStyle = '#000a'; ctx.fillText(info.n, p.x + 1, p.y + 61);
+  ctx.font = "800 15px Syne,sans-serif"; ctx.fillStyle = '#000a'; ctx.fillText(info.n, p.x + 1, p.y + 61);
   ctx.fillStyle = info.c; ctx.fillText(info.n, p.x, p.y + 60);
   ctx.font = "500 12px 'Chakra Petch',sans-serif"; ctx.fillStyle = '#d8eef3'; ctx.fillText(p.gate ? 'Un champion garde la sortie' : info.s, p.x, p.y + 76);
   ctx.globalAlpha = 1;
