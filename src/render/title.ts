@@ -4,6 +4,7 @@ import { frnd as rnd } from '../util.ts';
 import { game } from '../sim/state.ts';
 import { art } from '../art.ts';
 import { ctx, glow } from './canvas.ts';
+import { cadrageTitre, view } from './view.ts';
 
 /** Particules du titre (cosmétiques, hasard propre au rendu). */
 export const TITLE: {pts:{a:number,r:number,s:number,z:number,c:string}[]} = { pts: [] };
@@ -16,12 +17,14 @@ export function updTitle(dt: number) {
 
 export function renderTitle() {
   ctx.fillStyle = '#03080b'; ctx.fillRect(0, 0, W, H);
-  const cx = W / 2, cy = H / 2, t = game.t;
+  const t = game.t, cy = H / 2;
   const titre = art('titre');
+  // tableau peint, en léger zoom lent, calé dans l'ouverture de la paroi (le héros à l'épée reste visible)
+  const z = 1.04 + Math.sin(t * .15) * .02, iw = W * z;
+  const cadre = cadrageTitre(W, iw, view.scale), cx = cadre.centre;
   if (titre) {
-    // tableau peint, en léger zoom lent, assombri sous le logo
-    const z = 1.04 + Math.sin(t * .15) * .02, iw = W * z, ih = iw * titre.height / titre.width;
-    ctx.drawImage(titre, cx - iw / 2, cy - ih / 2, iw, ih);
+    const ih = iw * titre.height / titre.width;
+    ctx.drawImage(titre, cadre.x, cy - ih / 2, iw, ih);
     ctx.fillStyle = '#03080b40'; ctx.fillRect(0, 0, W, H);
   }
   ctx.globalCompositeOperation = 'lighter';
