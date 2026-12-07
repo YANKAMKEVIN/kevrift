@@ -154,3 +154,5 @@ button.card:is(:hover,:focus-visible) .table{fill:color-mix(in srgb,var(--rc) 13
 }
 /* grand écran : la dalle se resserre sur son contenu (sur téléphone, les tailles minimales du texte prennent plus de place) */
 @media (min-width:1000px) and (min-height:560px){#oPause{--mx:17%;--my:19%}#oSet{--mx:22%;--my:14%}}
+/* téléphone couché : la dalle de pause descend sous le HUD (vie, Nova) au lieu de le recouvrir */
+@media (max-height:500px){#oPause{--my:13.5%}}

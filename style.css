@@ -51,7 +51,7 @@ h2{font:800 2.2em/1 Syne,sans-serif;margin:0 0 .15em;letter-spacing:-.01em}
 #touch.on{display:block}
 .tb{position:absolute;pointer-events:auto;min-width:44px;min-height:44px;display:grid;place-items:center;touch-action:none}
 #tAtk{width:5.6em;height:5.6em;right:1.2em;bottom:1.2em}
-#tDash{width:4.8em;height:4em;right:7.4em;bottom:.8em}
+#tDash{width:5.6em;height:4em;right:7.2em;bottom:.8em}
 #tShot{width:4.4em;height:4em;right:7.4em;bottom:5.7em}
 #tNova{width:3.8em;height:3.8em;right:1.9em;bottom:7.6em}
 #tPause{width:2.8em;height:2.8em;left:.8em;top:5em}
