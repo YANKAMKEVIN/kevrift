@@ -7,7 +7,7 @@ import { ctx, glow } from './canvas.ts';
 
 /** Particules du titre (cosmétiques, hasard propre au rendu). */
 export const TITLE: {pts:{a:number,r:number,s:number,z:number,c:string}[]} = { pts: [] };
-const TITLE_COLS = ['#3ff3e0', '#ff4d8d', '#ffd45a', '#c77dff'];
+const TITLE_COLS = ['#35e0d0', '#c34bd6', '#86f2e7', '#eaa9f4'];
 /** Anime les particules du titre. */
 export function updTitle(dt: number) {
   if (TITLE.pts.length < 140) TITLE.pts.push({ a: rnd(TAU), r: rnd(20, 60), s: rnd(.3, 1.2), z: rnd(), c: TITLE_COLS[Math.floor(Math.random() * TITLE_COLS.length)] });
@@ -26,7 +26,7 @@ export function renderTitle() {
   }
   ctx.globalCompositeOperation = 'lighter';
   glow(cx, cy, 380, '#0f5a64', .5);
-  glow(cx, cy, 160 + Math.sin(t) * 10, '#ff4d8d', .18);
+  glow(cx, cy, 160 + Math.sin(t) * 10, '#c34bd6', .18);
   for (const p of TITLE.pts) {
     const x = cx + Math.cos(p.a) * p.r, y = cy + Math.sin(p.a) * p.r * .56, s = 1 + p.r / 120;
     ctx.strokeStyle = p.c; ctx.globalAlpha = Math.min(1, p.r / 200) * .8; ctx.lineWidth = s;
@@ -35,7 +35,7 @@ export function renderTitle() {
   }
   ctx.globalAlpha = 1;
   // la faille (le tableau peint a déjà la sienne)
-  ctx.strokeStyle = '#3ff3e0'; ctx.lineWidth = 3; ctx.globalAlpha = titre ? 0 : 1;
+  ctx.strokeStyle = '#35e0d0'; ctx.lineWidth = 3; ctx.globalAlpha = titre ? 0 : 1;
   ctx.beginPath(); ctx.moveTo(cx - 260, cy + 40);
   for (let i = 1; i <= 12; i++) ctx.lineTo(cx - 260 + i * 43, cy + 40 + Math.sin(i * 2.3 + t * 2) * 10 + (i % 2 ? -14 : 12));
   ctx.stroke(); ctx.globalAlpha = 1;
